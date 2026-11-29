@@ -55,9 +55,9 @@ export async function POST(request:Request){
  const ctx=await getCurrentContext();
  if(!ctx)return NextResponse.json({message:"احراز هویت لازم است."},{status:401});
  if(!canCreateMission(ctx))return NextResponse.json({message:"اجازه تعریف مأموریت ندارید."},{status:403});
- const b=await request.json(),groupId=String(b.group_id??""),title=String(b.title??"").trim(),description=String(b.description??"").trim(),unit=String(b.unit??"عدد").trim()||"عدد",target=Number(b.target_value);
+ const b=await request.json(),groupId=String(b.group_id??""),title=String(b.title??"").trim(),description=String(b.description??"").trim(),unit=String(b.unit??"عدد").trim()||"عدد",target=Number(b.target_value),brothersTarget=Number(b.brothers_target??b.target_value),sistersTarget=Number(b.sisters_target??b.target_value);
  const deadlineAt=b.deadline_at?new Date(b.deadline_at):null;
- if(!groupId||!title||!Number.isFinite(target)||target<=0)return NextResponse.json({message:"بخش، عنوان مأموریت و سهمیه معتبر الزامی است."},{status:400});
+ if(!groupId||!title||[target,brothersTarget,sistersTarget].some(v=>!Number.isFinite(v)||v<=0))return NextResponse.json({message:"بخش، عنوان مأموریت و سهمیه مستقل معتبر برای هر گردان الزامی است."},{status:400});
  if(b.deadline_at&&(!deadlineAt||Number.isNaN(deadlineAt.getTime())||deadlineAt.getTime()<=Date.now()))return NextResponse.json({message:"مهلت باید در آینده باشد."},{status:400});
  const admin=db(),{data:group}=await admin.from("category_groups").select("id,name").eq("id",groupId).eq("is_active",true).maybeSingle();
  if(!group)return NextResponse.json({message:"بخش انتخاب‌شده معتبر نیست."},{status:400});
@@ -75,16 +75,14 @@ export async function POST(request:Request){
   data=fallback.data;error=fallback.error;
  }
  if(error||!data)return NextResponse.json({message:"ثبت مأموریت انجام نشد: "+(error?.message??"پاسخ پایگاه‌داده خالی بود.")},{status:500});
- // The entered target is the same total quota for EACH battalion.
- // Split 100 as 12.5 across 8 brother areas and 50 across 2 sister areas.
- const {data:battalionRows}=await admin.from("battalion_areas").select("battalion_id,area_id");
- const battalionsToInitialize=commanderBattalionId?[commanderBattalionId]:["brothers","sisters"];
- for(const battalionId of battalionsToInitialize){
+  const {data:battalionRows}=await admin.from("battalion_areas").select("battalion_id,area_id");
+ const battalionTargets:[string,number][]=commanderBattalionId?[[commanderBattalionId,commanderBattalionId==="sisters"?sistersTarget:brothersTarget]]:[["brothers",brothersTarget],["sisters",sistersTarget]];
+ for(const [battalionId,quotaTarget] of battalionTargets){
   const areaRows=(battalionRows??[]).filter((x:any)=>x.battalion_id===battalionId);
-  const {error:quotaError}=await admin.from("mission_battalion_quotas").upsert({mission_id:data.id,battalion_id:battalionId,quota_value:target,updated_by:ctx.user.id},{onConflict:"mission_id,battalion_id"});
+  const {error:quotaError}=await admin.from("mission_battalion_quotas").upsert({mission_id:data.id,battalion_id:battalionId,quota_value:quotaTarget,updated_by:ctx.user.id},{onConflict:"mission_id,battalion_id"});
   if(quotaError)return NextResponse.json({message:"ثبت سهمیه کل گردان ناموفق بود: "+quotaError.message},{status:500});
   if(areaRows.length){
-   const totalCents=Math.round(target*100),baseCents=Math.floor(totalCents/areaRows.length),extraCents=totalCents-baseCents*areaRows.length;
+   const totalCents=Math.round(quotaTarget*100),baseCents=Math.floor(totalCents/areaRows.length),extraCents=totalCents-baseCents*areaRows.length;
    const {error:areaQuotaError}=await admin.from("mission_area_quotas").upsert(areaRows.map((x:any,index:number)=>({mission_id:data.id,area_id:x.area_id,quota_value:(baseCents+(index<extraCents?1:0))/100,updated_by:ctx.user.id})),{onConflict:"mission_id,area_id"});
    if(areaQuotaError)return NextResponse.json({message:"تقسیم سهمیه بین حوزه‌ها ناموفق بود: "+areaQuotaError.message},{status:500});
   }
