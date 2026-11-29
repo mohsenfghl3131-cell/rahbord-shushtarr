@@ -6,7 +6,7 @@ export default function ScoresPage(){
  const [data,setData]=useState<any>({missions:[],areas:[],scores:[]});
  const [groups,setGroups]=useState<any[]>([]),[me,setMe]=useState<any>(null),[loading,setLoading]=useState(true);
  const [error,setError]=useState(""),[notice,setNotice]=useState(""),[saving,setSaving]=useState(""),[selectedId,setSelectedId]=useState("");
- const [missionForm,setMissionForm]=useState({group_id:"",title:"",description:"",target_value:"",unit:"عدد",deadline_at:""});
+ const [missionForm,setMissionForm]=useState({group_id:"",title:"",description:"",brothers_target:"",sisters_target:"",unit:"عدد",deadline_at:""});
  const [entry,setEntry]=useState({mission_id:"",area_id:"",actual_value:"",notes:""});
  const [editingMission,setEditingMission]=useState<any>(null);
  const [editForm,setEditForm]=useState({title:"",description:"",brothers_target:"",sisters_target:"",battalion_target:"",unit:"عدد",deadline_at:""});
@@ -82,9 +82,9 @@ export default function ScoresPage(){
   e.preventDefault();setSaving("mission");setError("");setNotice("");
   try{
    const deadline=missionForm.deadline_at?new Date(missionForm.deadline_at).toISOString():null;
-   const r=await fetch("/api/missions",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...missionForm,deadline_at:deadline,target_value:Number(missionForm.target_value)})});
+   const r=await fetch("/api/missions",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...missionForm,deadline_at:deadline,brothers_target:Number(missionForm.brothers_target),sisters_target:Number(missionForm.sisters_target),target_value:Number(missionForm.brothers_target)})});
    const d=await r.json();if(!r.ok)throw new Error(d.message||"ثبت مأموریت ناموفق بود.");
-   setMissionForm(x=>({...x,title:"",description:"",target_value:"",deadline_at:""}));setNotice("مأموریت ثبت شد.");await load();
+   setMissionForm(x=>({...x,title:"",description:"",brothers_target:"",sisters_target:"",deadline_at:""}));setNotice("مأموریت ثبت شد.");await load();
    if(d.id)setSelectedId(d.id);
   }catch(e:any){setError(e.message||"خطا در ثبت مأموریت.");}finally{setSaving("");}
  }
@@ -131,7 +131,7 @@ export default function ScoresPage(){
    <div className="score-form-grid">
     <label>بخش<select required value={missionForm.group_id} onChange={e=>setMissionForm({...missionForm,group_id:e.target.value})}><option value="">انتخاب بخش</option>{visibleGroups.map(g=><option key={g.id} value={g.id}>{g.name}</option>)}</select></label>
     <label>عنوان مأموریت<input required value={missionForm.title} onChange={e=>setMissionForm({...missionForm,title:e.target.value})} placeholder="مثلاً انتشار محتوای عملیاتی"/></label>
-    <label>{role==="battalion_commander"?"سهمیه کل گردان شما":"سهمیه کل هر گردان"}<input type="number" min="1" step="any" required value={missionForm.target_value} onChange={e=>setMissionForm({...missionForm,target_value:e.target.value})} placeholder="مثلاً ۱۰۰"/><small>{role==="battalion_commander"?"این سهمیه فقط برای گردان اختصاص‌یافته به حساب شما ثبت و بین حوزه‌های همان گردان تقسیم می‌شود.":"این سهمیه برای هر دو گردان به‌صورت مستقل ثبت و بین حوزه‌های همان گردان تقسیم می‌شود."}</small></label>
+    {role==="battalion_commander"?<label>سهمیه گردان شما<input type="number" min="0.01" step="any" required value={missionForm.brothers_target} onChange={e=>setMissionForm({...missionForm,brothers_target:e.target.value})} placeholder="سهمیه گردان"/><small>فقط سهمیه گردان اختصاص‌یافته به حساب شما اعمال می‌شود.</small></label>:<><label>سهمیه گردان برادر<input type="number" min="0.01" step="any" required value={missionForm.brothers_target} onChange={e=>setMissionForm({...missionForm,brothers_target:e.target.value})} placeholder="مثلاً ۱۰۰"/></label><label>سهمیه گردان خواهر<input type="number" min="0.01" step="any" required value={missionForm.sisters_target} onChange={e=>setMissionForm({...missionForm,sisters_target:e.target.value})} placeholder="مثلاً ۵۰"/></label></>}
     <label>واحد اندازه‌گیری<input required value={missionForm.unit} onChange={e=>setMissionForm({...missionForm,unit:e.target.value})} placeholder="عدد، محتوا، اقدام"/></label>
     <label>آخرین مهلت ثبت نمره<input type="datetime-local" value={missionForm.deadline_at} onChange={e=>setMissionForm({...missionForm,deadline_at:e.target.value})}/><small>پس از این زمان ثبت و ویرایش نمره توسط حوزه‌ها بسته می‌شود.</small></label>
     <label className="score-wide">توضیحات<textarea rows={2} value={missionForm.description} onChange={e=>setMissionForm({...missionForm,description:e.target.value})}/></label>
