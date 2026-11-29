@@ -19,6 +19,7 @@ const nav: readonly NavItem[] = [
   { label: "گزارش‌های من", href: "/reports/mine", icon: "▤", roles: [] },
   { label: "همه گزارش‌ها", href: "/reports", icon: "☷", roles: ["main_admin", "deputy", "battalion_commander", "area_manager"] },
   { label: "ارسال نامه", href: "/messages", icon: "✉", roles: [] },
+  { label: "گزارشات گردان‌های ناحیه", href: "/battalion-posts", icon: "▣", roles: ["main_admin", "deputy", "battalion_commander"] },
   { label: "ماموریت‌ها", href: "/session", icon: "◉", roles: ["main_admin", "deputy", "battalion_commander", "area_manager"] },
   { label: "تقویم مأموریت‌ها", href: "/calendar", icon: "▦", roles: ["main_admin", "deputy", "battalion_commander", "area_manager"] },
   { label: "ارزیابی عملکرد", href: "/performance", icon: "★", roles: ["main_admin", "deputy", "battalion_commander", "area_manager", "area_force"] },
@@ -51,6 +52,7 @@ const pageTitles: Record<string, string> = {
   "/reports/mine": "گزارش‌های من",
   "/reports": "همه گزارش‌ها",
   "/messages": "ارسال نامه و صندوق نامه‌ها",
+  "/battalion-posts": "گزارشات گردان‌های ناحیه",
   "/scores": "ماموریت‌ها",
   "/session": "ماموریت‌ها",
   "/calendar": "تقویم مأموریت‌ها",
@@ -199,7 +201,7 @@ export default function AppShell({ children }: Props) {
     ["/dashboard", "/reports/new", "/reports/mine", "/reports"].includes(item.href)
   );
   const management = visible.filter((item) =>
-    ["/messages", "/session", "/performance", "/users", "/forces", "/organization", "/areas", "/bases", "/categories", "/files", "/analytics", "/audit", "/daily-message", "/telegram", "/settings"].includes(item.href)
+    ["/messages", "/battalion-posts", "/session", "/performance", "/users", "/forces", "/organization", "/areas", "/bases", "/categories", "/files", "/analytics", "/audit", "/daily-message", "/telegram", "/settings"].includes(item.href)
   );
 
   return (
