@@ -82,7 +82,7 @@ export default function ScoresPage(){
   e.preventDefault();setSaving("mission");setError("");setNotice("");
   try{
    const deadline=missionForm.deadline_at?new Date(missionForm.deadline_at).toISOString():null;
-   const r=await fetch("/api/missions",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...missionForm,deadline_at:deadline,brothers_target:Number(missionForm.brothers_target),sisters_target:Number(missionForm.sisters_target),target_value:Number(missionForm.brothers_target)})});
+   const r=await fetch("/api/missions",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...missionForm,deadline_at:deadline,brothers_target:Number(missionForm.brothers_target),sisters_target:Number(role==="battalion_commander"?missionForm.brothers_target:missionForm.sisters_target),target_value:Number(missionForm.brothers_target)})});
    const d=await r.json();if(!r.ok)throw new Error(d.message||"ثبت مأموریت ناموفق بود.");
    setMissionForm(x=>({...x,title:"",description:"",brothers_target:"",sisters_target:"",deadline_at:""}));setNotice("مأموریت ثبت شد.");await load();
    if(d.id)setSelectedId(d.id);
