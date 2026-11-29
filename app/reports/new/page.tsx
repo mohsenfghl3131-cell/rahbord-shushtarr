@@ -38,16 +38,25 @@ export default function NewReport(){
 
   async function submit(e:FormEvent){
     e.preventDefault();
+    if(files.some(f=>f.size>20*1024*1024)){setError("حجم هر فایل نباید بیشتر از ۲۰ مگابایت باشد.");return;}
+    if(files.length>5){setError("حداکثر ۵ فایل مجاز است.");return;}
     setLoading(true);setError("");
-    const r=await fetch("/api/reports",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({title,body,area_id:area,category_id:category})});
-    const d=await r.json();
-    if(!r.ok){setError(d.message??"ثبت انجام نشد.");setLoading(false);return}
-    for(const file of files){
-      const f=new FormData();f.append("file",file);f.append("kind","report");f.append("report_id",d.id);
-      const up=await fetch("/api/upload",{method:"POST",body:f});
-      if(!up.ok){const ud=await up.json();setError("گزارش ثبت شد، اما یکی از فایل‌ها بارگذاری نشد: "+(ud.message??"خطای فایل"));setLoading(false);return}
-    }
-    router.push("/reports");
+    try{
+      const r=await fetch("/api/reports",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({title,body,area_id:area,category_id:category})});
+      const d=await r.json().catch(()=>({message:"پاسخ سرور قابل خواندن نیست."}));
+      if(!r.ok)throw new Error(d.message??"ثبت گزارش انجام نشد.");
+      for(let i=0;i<files.length;i++){
+        const file=files[i];
+        const f=new FormData();f.append("file",file);f.append("kind","report");f.append("report_id",d.id);
+        let up:Response;
+        try{up=await fetch("/api/upload",{method:"POST",body:f});}
+        catch{throw new Error("گزارش ثبت شد، اما ارتباط هنگام بارگذاری فایل قطع شد. گزارش در سامانه ثبت است؛ لطفاً فایل را دوباره پیوست کنید.");}
+        const ud=await up.json().catch(()=>({message:"پاسخ بارگذاری فایل قابل خواندن نیست."}));
+        if(!up.ok)throw new Error("گزارش ثبت شد، اما فایل «"+file.name+"» بارگذاری نشد: "+(ud.message??"خطای فایل"));
+      }
+      router.push("/reports");
+    }catch(err:any){setError(err?.message||"خطا در ثبت یا بارگذاری. لطفاً دوباره تلاش کنید.");}
+    finally{setLoading(false);}
   }
 
   return <AppShell><main className="shell unified-page">
