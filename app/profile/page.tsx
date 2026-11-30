@@ -1,4 +1,4 @@
-"use client";import {useEffect,useRef,useState} from "react";
+"use client";import {useRouter} from "next/navigation";import {useEffect,useRef,useState} from "react";
 export default function Profile(){const router=useRouter();const [p,setP]=useState<any>(null);const [areas,setAreas]=useState<any[]>([]);const [name,setName]=useState("");const [msg,setMsg]=useState("");const [loading,setLoading]=useState(true);const [saving,setSaving]=useState(false);const [uploading,setUploading]=useState(false);const input=useRef<HTMLInputElement>(null);
 async function load(){const r=await fetch("/api/me");const d=await r.json();setP(d.profile);setAreas(d.areas??[]);setName(d.profile?.display_name??"");setLoading(false)}useEffect(()=>{load()},[]);
 async function save(){setSaving(true);setMsg("");const r=await fetch("/api/me",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({display_name:name})});const d=await r.json();setMsg(r.ok?"پروفایل با موفقیت ذخیره شد.":d.message??"ذخیره انجام نشد.");setSaving(false)}
