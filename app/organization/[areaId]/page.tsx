@@ -3,7 +3,7 @@ import Link from "next/link";
 import {useEffect,useState} from "react";
 const unitNames=["رصد","تولید محتوا","شبکه انتشار","خبر رسانه، رسانه محله","آموزش و مقابله با شایعه"];
 type Unit={title:string;leader_name:string;leader_names?:string[]};type Base={id:string;title:string;leader_name:string;leader_names?:string[];units:Unit[];personnel?:string[]};type Area={id:string;title:string;leader_name:string;successor_name:string;bases:Base[]};
-export default function AreaDetailPage({params}:{params:Promise<{areaId:string}>}){\n const router=useRouter();
+export default function AreaDetailPage({params}:{params:Promise<{areaId:string}>}){
  const [areaId,setAreaId]=useState(""),[area,setArea]=useState<Area|null>(null),[loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[canEdit,setCanEdit]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
  useEffect(()=>{let active=true;Promise.resolve(params).then(p=>{if(active)setAreaId(p.areaId)});return()=>{active=false}},[params]);
  async function load(id:string){const r=await fetch("/api/organization/area?areaId="+encodeURIComponent(id));const d=await r.json();if(!r.ok)throw Error(d.message||"دریافت اطلاعات انجام نشد");setArea(d.area);setCanEdit(!!d.can_edit)}
