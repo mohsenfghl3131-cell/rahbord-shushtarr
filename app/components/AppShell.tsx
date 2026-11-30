@@ -342,3 +342,5 @@ export default function AppShell({ children }: Props) {
     </div>
   );
 }
+
+// Deployment refresh: removed legacy battalion reports navigation; keep the sidebar aligned with current modules.
