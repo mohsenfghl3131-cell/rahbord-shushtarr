@@ -35,15 +35,17 @@ export async function GET() {
     const { data: mapped } = await admin.from("battalion_areas").select("area_id").eq("battalion_id", assignment.battalion_id);
     allowedAreaIds = (mapped ?? []).map((x: any) => x.area_id);
   }
-  const [battalionsRes, mapRes, missionsRes, battalionQuotaRes, areaQuotaRes, scoresRes] = await Promise.all([
+  const isSenior = Boolean(ctx && SENIOR.includes(ctx.profile.role));
+  const [battalionsRes, mapRes, allAreasRes, missionsRes, battalionQuotaRes, areaQuotaRes, scoresRes] = await Promise.all([
     admin.from("battalions").select("id,name").in("id", battalionIds.length ? battalionIds : [EMPTY]),
     admin.from("battalion_areas").select("battalion_id,area_id,areas(id,name,code)").in("battalion_id", battalionIds),
+    isSenior ? admin.from("areas").select("id,name,code").eq("is_active", true).order("name") : Promise.resolve({ data: [], error: null }),
     admin.from("missions").select("id,title,unit,target_value,group_id,category_groups(name)").eq("is_active", true).order("created_at", { ascending: false }),
     admin.from("mission_battalion_quotas").select("mission_id,battalion_id,quota_value").in("battalion_id", battalionIds),
     admin.from("mission_area_quotas").select("mission_id,area_id,quota_value"),
     admin.from("mission_scores").select("mission_id,area_id,actual_value")
   ]);
-  const failure = [battalionsRes, mapRes, missionsRes, battalionQuotaRes, areaQuotaRes, scoresRes].find((r) => r.error);
+  const failure = [battalionsRes, mapRes, allAreasRes, missionsRes, battalionQuotaRes, areaQuotaRes, scoresRes].find((r) => r.error);
   if (failure?.error) return NextResponse.json({ message: "دریافت اطلاعات سهمیه‌ها ناموفق بود. " + failure.error.message }, { status: 500 });
 
   const missions = missionsRes.data ?? [];
@@ -55,6 +57,17 @@ export async function GET() {
     const list = areasByBattalion.get(row.battalion_id) ?? [];
     list.push(area);
     areasByBattalion.set(row.battalion_id, list);
+  }
+  // Senior users must see every active area, even if a battalion-area mapping is missing.
+  if (isSenior) {
+    const mappedIds = new Set((mapRes.data ?? []).map((row: any) => row.area_id));
+    const fallbackBattalionId = battalionIds[0] || "brothers";
+    for (const area of allAreasRes.data ?? []) {
+      if (mappedIds.has(area.id)) continue;
+      const list = areasByBattalion.get(fallbackBattalionId) ?? [];
+      list.push(area);
+      areasByBattalion.set(fallbackBattalionId, list);
+    }
   }
   const battalionQuotas = battalionQuotaRes.data ?? [];
   const areaQuotas = areaQuotaRes.data ?? [];
