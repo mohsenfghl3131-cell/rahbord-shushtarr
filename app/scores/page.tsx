@@ -27,7 +27,7 @@ export default function ScoresPage(){
  const scoreMap=useMemo(()=>new Map((data.scores??[]).map((s:any)=>[s.mission_id+"_"+s.area_id,s])),[data.scores]);
  const selectedMission=data.missions.find((m:any)=>m.id===selectedId);
  const pct=(a:number,t:number)=>t>0?Math.min(100,Math.max(0,Math.round(a/t*100))):0;
- const isClosed=(m:any)=>Boolean(m.deadline_at&&new Date(m.deadline_at).getTime()<=Date.now());
+ const isClosed=(m:any)=>m.is_active===false||Boolean(m.deadline_at&&new Date(m.deadline_at).getTime()<=Date.now());
  const dateLabel=(v:string)=>v?new Date(v).toLocaleString("fa-IR",{dateStyle:"short",timeStyle:"short"}):"بدون مهلت";
 
  function safeExportText(value:any){return String(value??"").replace(/[&<>"']/g,(c:string)=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]??c));}
@@ -114,6 +114,15 @@ export default function ScoresPage(){
    setNotice("عملکرد حوزه ثبت شد.");setEntry(x=>({...x,actual_value:"",notes:""}));await load();
   }catch(e:any){setError(e.message||"خطا در ثبت عملکرد.");}finally{setSaving("");}
  }
+ async function closeMission(m:any){
+  if(!window.confirm("آیا از پایان دادن به مأموریت «"+m.title+"» مطمئن هستید؟ پس از پایان، ثبت عملکرد جدید برای حوزه‌ها بسته می‌شود."))return;
+  setSaving("close");setError("");setNotice("");
+  try{
+   const r=await fetch("/api/missions",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"close_mission",mission_id:m.id})});
+   const d=await r.json();if(!r.ok)throw new Error(d.message||"پایان مأموریت ناموفق بود.");
+   setNotice(d.message||"مأموریت پایان یافت.");setSelectedId("");await load();
+  }catch(e:any){setError(e.message||"خطا در پایان مأموریت.");}finally{setSaving("");}
+ }
  async function deleteMission(m:any){
   if(!window.confirm("این مأموریت و تمام نمرات ثبت‌شده برای آن حذف شود؟ این عملیات قابل بازگشت نیست."))return;
   setSaving("delete");setError("");setNotice("");
@@ -165,7 +174,8 @@ export default function ScoresPage(){
       </button>
       <div className="score-progress"><span style={{width:Math.min(overall,100)+"%"}}/></div>
       <div className="mission-export-actions"><button type="button" className="button neon-button mission-export-button" onClick={()=>exportMissionPdf(m)}>خروجی PDF</button><button type="button" className="button mission-export-button mission-poster-button" onClick={()=>exportMissionPoster(m)}>دریافت پوستر</button></div>
-      {canEditMission(m)&&<button type="button" className="button mission-export-button" onClick={()=>startEditMission(m)}>ویرایش مأموریت و سهمیه</button>}\n      {canDelete&&<button type="button" className="mission-delete" disabled={saving==="delete"} onClick={()=>deleteMission(m)}>حذف مأموریت</button>}
+      {canEditMission(m)&&<button type="button" className="button mission-export-button" onClick={()=>startEditMission(m)}>ویرایش مأموریت و سهمیه</button>}
+      {m.is_active!==false&&canEditMission(m)&&<button type="button" className="button mission-export-button" disabled={saving==="close"} onClick={()=>closeMission(m)}>{saving==="close"?"در حال پایان…":"پایان مأموریت"}</button>}\n      {canDelete&&<button type="button" className="mission-delete" disabled={saving==="delete"} onClick={()=>deleteMission(m)}>حذف مأموریت</button>}
      </article>;
     })}</div>}
   </section>
