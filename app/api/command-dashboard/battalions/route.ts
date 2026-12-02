@@ -58,16 +58,14 @@ export async function GET() {
     list.push(area);
     areasByBattalion.set(row.battalion_id, list);
   }
-  // Senior users must see every active area, even if a battalion-area mapping is missing.
+  // For main admin and deputy, build both battalion lists from all active areas.
+  // This avoids silently hiding sister areas if the mapping query is incomplete.
   if (isSenior) {
-    const mappedIds = new Set((mapRes.data ?? []).map((row: any) => row.area_id));
-    const fallbackBattalionId = battalionIds[0] || "brothers";
-    for (const area of allAreasRes.data ?? []) {
-      if (mappedIds.has(area.id)) continue;
-      const list = areasByBattalion.get(fallbackBattalionId) ?? [];
-      list.push(area);
-      areasByBattalion.set(fallbackBattalionId, list);
-    }
+    const activeAreas = allAreasRes.data ?? [];
+    const brotherAreas = activeAreas.filter((area: any) => area.code !== "special-zainab" && area.code !== "special-fatemeh");
+    const sisterAreas = activeAreas.filter((area: any) => area.code === "special-zainab" || area.code === "special-fatemeh");
+    areasByBattalion.set("brothers", brotherAreas);
+    areasByBattalion.set("sisters", sisterAreas);
   }
   const battalionQuotas = battalionQuotaRes.data ?? [];
   const areaQuotas = areaQuotaRes.data ?? [];
