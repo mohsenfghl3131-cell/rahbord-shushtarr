@@ -24,18 +24,25 @@ export async function getCurrentContext(){
   ]);
 
   const groupIds=Array.from(new Set((multiAssignments??[]).map((x:{group_id:string})=>x.group_id)));
-  const {data:responsibleGroups}=groupIds.length
-    ? await admin.from("category_groups").select("id,name").in("id",groupIds).eq("is_active",true).order("sort_order")
-    : {data:[]};
+  const rawAreaIds=Array.from(new Set((access??[]).map((x:{area_id:string})=>x.area_id)));
+  const [{data:responsibleGroups},{data:activeAreas}]=await Promise.all([
+    groupIds.length
+      ? admin.from("category_groups").select("id,name").in("id",groupIds).eq("is_active",true).order("sort_order")
+      : Promise.resolve({data:[]}),
+    rawAreaIds.length
+      ? admin.from("areas").select("id").in("id",rawAreaIds).eq("is_active",true)
+      : Promise.resolve({data:[]})
+  ]);
 
   const activeGroupIds=(responsibleGroups??[]).map((x:{id:string})=>x.id);
+  const activeAreaIds=(activeAreas??[]).map((x:{id:string})=>x.id);
   return{
     user:{id:userId},
     profile:profile as Profile,
-    areaIds:(access??[]).map((x:{area_id:string})=>x.area_id),
+    areaIds:activeAreaIds,
     responsibleGroupIds:activeGroupIds,
     responsibleGroups:responsibleGroups??[],
-    canReview:reviewRoles.includes(profile.role as AppRole)||groupIds.length>0
+    canReview:reviewRoles.includes(profile.role as AppRole)||activeGroupIds.length>0
   };
 }
 
