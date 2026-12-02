@@ -94,38 +94,18 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     return NextResponse.json({ message: "برای تغییر نقش به مسئول یا نیروی حوزه، حداقل یک حوزه مجاز را انتخاب کنید." }, { status: 400 });
   }
 
-  const { error } = await admin.from("profiles").update(patch).eq("id", id);
-  if (error) return NextResponse.json({ message: "ویرایش اطلاعات کاربر انجام نشد." }, { status: 500 });
-
-  if (areaIds !== null) {
-    const { error: deleteError } = await admin.from("user_area_access").delete().eq("user_id", id);
-    if (deleteError) return NextResponse.json({ message: "حذف دسترسی‌های قبلی انجام نشد." }, { status: 500 });
-
-    if (areaIds.length > 0) {
-      const rows = areaIds.map((area_id) => ({ user_id: id, area_id }));
-      const { error: insertError } = await admin.from("user_area_access").insert(rows);
-      if (insertError) return NextResponse.json({ message: "ثبت دسترسی حوزه‌ای انجام نشد." }, { status: 500 });
-    }
-  }
-
-  if (groupIds !== null) {
-    const { error: removeGroupsError } = await admin.from("category_group_responsibles").delete().eq("user_id", id);
-    if (removeGroupsError) return NextResponse.json({ message: "به‌روزرسانی مسئولیت بخش‌ها انجام نشد." }, { status: 500 });
-    if (groupIds.length) { const { error: addGroupsError } = await admin.from("category_group_responsibles").insert(groupIds.map(group_id => ({ user_id: id, group_id }))); if (addGroupsError) return NextResponse.json({ message: "ثبت بخش‌های تحت مسئولیت انجام نشد." }, { status: 500 }); }
-  }
-
-  if (roleChanged && target.role === "battalion_commander" && nextRole !== "battalion_commander") {
-    const { error: commanderError } = await admin.from("battalion_commander_assignments").delete().eq("user_id", id);
-    if (commanderError) return NextResponse.json({ message: "حذف انتساب فرماندهی قبلی انجام نشد." }, { status: 500 });
-  }
-
-  await admin.from("audit_logs").insert({
-    user_id: ctx.user.id,
-    action: "user.update",
-    entity_type: "profile",
-    entity_id: id,
-    metadata: { ...patch, area_ids: areaIds ?? undefined, group_ids: groupIds ?? undefined },
+  const { error: updateError } = await admin.rpc("admin_update_user_access", {
+    p_user_id: id,
+    p_actor_id: ctx.user.id,
+    p_patch: patch,
+    p_area_ids: areaIds,
+    p_group_ids: groupIds,
+    p_clear_commander_assignment: roleChanged && target.role === "battalion_commander" && nextRole !== "battalion_commander",
   });
+  if (updateError) {
+    console.error("atomic user access update failed", updateError);
+    return NextResponse.json({ message: "ویرایش کاربر و دسترسی‌های او انجام نشد؛ هیچ تغییری ثبت نشد." }, { status: 500 });
+  }
 
   return NextResponse.json({ ok: true });
 }
