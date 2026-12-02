@@ -1,10 +1,9 @@
 import {NextResponse} from "next/server";
-import {createHash} from "node:crypto";
 import {createClient as createAdminClient} from "@supabase/supabase-js";
 import {createServerClient as createSSRClient} from "@supabase/ssr";
 import {cookies} from "next/headers";
 
-const hashKey=(value:string)=>createHash("sha256").update(value).digest("hex");
+const hashKey=async(value:string)=>{const bytes=new TextEncoder().encode(value);const digest=await globalThis.crypto.subtle.digest("SHA-256",bytes);return Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("");};
 
 export async function POST(request:Request){
   try{
@@ -16,8 +15,7 @@ export async function POST(request:Request){
     const ip=request.headers.get("cf-connecting-ip")?.trim()
       ||request.headers.get("x-forwarded-for")?.split(",")[0]?.trim()
       ||"unknown";
-    const ipKey=hashKey("login-ip:"+ip);
-    const userKey=hashKey("login-user:"+userCode.toLowerCase());
+    const [ipKey,userKey]=await Promise.all([hashKey("login-ip:"+ip),hashKey("login-user:"+userCode.toLowerCase())]);
     const admin=createAdminClient(process.env.NEXT_PUBLIC_SUPABASE_URL!,process.env.SUPABASE_SERVICE_ROLE_KEY!);
 
     const [ipLimit,userLimit]=await Promise.all([
