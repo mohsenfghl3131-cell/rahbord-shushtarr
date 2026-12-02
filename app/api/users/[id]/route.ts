@@ -90,11 +90,8 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     areaIds = [];
   }
   if (roleChanged && ["area_manager", "area_force"].includes(nextRole) && areaIds === null) {
-    const { data: currentAreas, error: currentAreasError } = await admin.from("user_area_access").select("area_id").eq("user_id", id);
-    if (currentAreasError) return NextResponse.json({ message: "بررسی حوزه‌های قبلی کاربر انجام نشد." }, { status: 500 });
-    if (!(currentAreas ?? []).length) {
-      return NextResponse.json({ message: "برای نقش حوزه‌ای، حداقل یک حوزه مجاز انتخاب کنید." }, { status: 400 });
-    }
+    // Area-scoped roles must receive an explicit, freshly confirmed area scope.
+    return NextResponse.json({ message: "برای تغییر نقش به مسئول یا نیروی حوزه، حوزه‌های مجاز را دوباره انتخاب کنید." }, { status: 400 });
   }
 
   const { error } = await admin.from("profiles").update(patch).eq("id", id);
