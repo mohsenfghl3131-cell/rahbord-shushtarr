@@ -20,8 +20,10 @@ export async function GET(request:Request){
   db.from("missions").select("id,title,unit,group_id,is_active").eq("is_active",true).order("created_at",{ascending:false})
  ]);
  if(areaError||missionError)return NextResponse.json({message:"دریافت اطلاعات مأموریت‌ها ناموفق بود."},{status:500});
- const visibleAreas=(areas??[]).filter((a:any)=>!areaIds.length||areaIds.includes(a.id));
- const missions=(allMissions??[]).filter((m:any)=>!groupIds.length||groupIds.includes(m.group_id));
+ const areaScoped=ctx.profile.role==="area_manager"||ctx.profile.role==="area_force";
+ const sectionScoped=ctx.profile.role==="section_manager"||groupIds.length>0;
+ const visibleAreas=(areas??[]).filter((a:any)=>!areaScoped||areaIds.includes(a.id));
+ const missions=(allMissions??[]).filter((m:any)=>!sectionScoped||groupIds.includes(m.group_id));
  const aIds=visibleAreas.map((a:any)=>a.id),mIds=missions.map((m:any)=>m.id);
  const [qRes,sRes]=await Promise.all([
   mIds.length&&aIds.length?db.from("mission_area_quotas").select("mission_id,area_id,quota_value").in("mission_id",mIds).in("area_id",aIds):Promise.resolve({data:[],error:null} as any),
