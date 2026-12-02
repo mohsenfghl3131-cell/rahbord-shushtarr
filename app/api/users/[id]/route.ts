@@ -74,18 +74,27 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     if (areaIds !== null && areaIds.length > 0) {
       return NextResponse.json({ message: "مسئول بخش نباید به حوزه‌ای متصل باشد." }, { status: 400 });
     }
-    if (areaIds === null) areaIds = [];
-  } else if (roleChanged && groupIds === null) {
-    // A user who is no longer a section manager must not retain old section permissions.
-    groupIds = [];
+    // Section managers are scoped only to their assigned sections.
+    areaIds = [];
+  } else {
+    if (roleChanged) {
+      // Never carry section permissions into a different role, even if the client sends stale IDs.
+      groupIds = [];
+    } else if (groupIds !== null && groupIds.length > 0) {
+      return NextResponse.json({ message: "تخصیص بخش فقط برای نقش مسئول بخش مجاز است." }, { status: 400 });
+    }
   }
 
-  if (roleChanged && ["main_admin", "deputy", "battalion_commander"].includes(nextRole) && areaIds === null) {
+  if (roleChanged && ["main_admin", "deputy", "battalion_commander"].includes(nextRole)) {
     // Leadership roles use their role-based scope, not stale area assignments.
     areaIds = [];
   }
-  if (roleChanged && ["area_manager", "area_force"].includes(nextRole) && target.role === "section_manager" && areaIds === null) {
-    return NextResponse.json({ message: "برای تغییر مسئول بخش به نقش حوزه‌ای، حوزه‌های مجاز را انتخاب کنید." }, { status: 400 });
+  if (roleChanged && ["area_manager", "area_force"].includes(nextRole) && areaIds === null) {
+    const { data: currentAreas, error: currentAreasError } = await admin.from("user_area_access").select("area_id").eq("user_id", id);
+    if (currentAreasError) return NextResponse.json({ message: "بررسی حوزه‌های قبلی کاربر انجام نشد." }, { status: 500 });
+    if (!(currentAreas ?? []).length) {
+      return NextResponse.json({ message: "برای نقش حوزه‌ای، حداقل یک حوزه مجاز انتخاب کنید." }, { status: 400 });
+    }
   }
 
   const { error } = await admin.from("profiles").update(patch).eq("id", id);
