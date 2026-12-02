@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 
 type Props = { children: ReactNode };
 type NavItem = {
@@ -271,7 +272,7 @@ export default function AppShell({ children }: Props) {
         </div>
       </aside>
 
-      {collapsed && (
+      {collapsed && typeof document !== "undefined" && createPortal(
         <button
           type="button"
           className="sidebar-reopen-edge"
@@ -280,7 +281,8 @@ export default function AppShell({ children }: Props) {
           onClick={() => setCollapsed(false)}
         >
           ‹
-        </button>
+        </button>,
+        document.body
       )}
 
       <div className="main">
