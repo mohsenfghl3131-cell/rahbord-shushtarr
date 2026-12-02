@@ -51,7 +51,7 @@ export async function GET(request: Request) {
   const [{ data: area, error: areaError }, { data: reports, error: reportError }, { data: missions, error: missionError }, { data: scores, error: scoreError }] = await Promise.all([
     db.from("areas").select("id,name,is_active").eq("id", areaId).eq("is_active", true).maybeSingle(),
     db.from("reports").select("id,status,created_at").eq("area_id", areaId).is("deleted_at", null).order("created_at", { ascending: true }),
-    db.from("missions").select("id,title,target_value,unit,category_groups(name)").eq("is_active", true).order("created_at", { ascending: false }),
+    db.from("missions").select("id,title,target_value,unit,category_groups(name),is_active").order("created_at", { ascending: false }),
     db.from("mission_scores").select("mission_id,actual_value,updated_at").eq("area_id", areaId)
   ]);
 
