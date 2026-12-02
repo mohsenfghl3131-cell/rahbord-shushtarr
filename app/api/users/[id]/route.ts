@@ -89,9 +89,9 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     // Leadership roles use their role-based scope, not stale area assignments.
     areaIds = [];
   }
-  if (roleChanged && ["area_manager", "area_force"].includes(nextRole) && areaIds === null) {
-    // Area-scoped roles must receive an explicit, freshly confirmed area scope.
-    return NextResponse.json({ message: "برای تغییر نقش به مسئول یا نیروی حوزه، حوزه‌های مجاز را دوباره انتخاب کنید." }, { status: 400 });
+  if (roleChanged && ["area_manager", "area_force"].includes(nextRole) && (!areaIds || areaIds.length === 0)) {
+    // Area-scoped roles must receive an explicit, freshly selected area scope.
+    return NextResponse.json({ message: "برای تغییر نقش به مسئول یا نیروی حوزه، حداقل یک حوزه مجاز را انتخاب کنید." }, { status: 400 });
   }
 
   const { error } = await admin.from("profiles").update(patch).eq("id", id);
