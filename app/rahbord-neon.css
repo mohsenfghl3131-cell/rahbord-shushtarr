@@ -1480,7 +1480,7 @@ html[data-theme="light"] .report-download-file-info strong{color:#17435e!importa
     width:100%!important;
     transition:margin-right .24s ease,width .24s ease!important;
   }
-  .unified-shell .sidebar-reopen-edge{
+  .sidebar-reopen-edge{
     position:fixed!important;
     top:112px!important;
     right:0!important;
@@ -1499,11 +1499,11 @@ html[data-theme="light"] .report-download-file-info strong{color:#17435e!importa
     box-shadow:0 6px 24px rgba(0,0,0,.24),0 0 18px rgba(0,190,240,.12)!important;
     transition:width .18s ease,background .18s ease!important;
   }
-  .unified-shell .sidebar-reopen-edge:hover{
+  .sidebar-reopen-edge:hover{
     width:34px!important;
     background:linear-gradient(180deg,#087da0,#073b62)!important;
   }
 }
 @media(max-width:700px){
-  .unified-shell .sidebar-reopen-edge{display:none!important}
+  .sidebar-reopen-edge{display:none!important}
 }
