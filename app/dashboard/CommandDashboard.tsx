@@ -103,8 +103,8 @@ export default function CommandDashboard({ initialAreaId, detailOnly = false }: 
   useEffect(() => { load(); }, [load]);
 
   const chosen = areas.find(area => area.id === selectedArea) || null;
-  const scoredAreas = areas.filter(area => (area.missionCount ?? area.missions.filter(m => m.quota > 0).length) > 0);
-  const overallPercent = scoredAreas.length ? scoredAreas.reduce((sum, area) => sum + clamp(area.percent), 0) / scoredAreas.length : 0;
+  // The official dashboard average is based on all 10 areas; an area without allocated missions contributes 0.
+  const overallPercent = areas.reduce((sum, area) => sum + clamp(area.percent), 0) / 10;
   const donutPercent = chosen ? clamp(chosen.percent) : clamp(overallPercent);
 
   return (
