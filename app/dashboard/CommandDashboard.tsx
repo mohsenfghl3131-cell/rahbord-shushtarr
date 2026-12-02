@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 
 type Mission = { mission_id: string; title: string; quota: number; actual: number };
 type Area = {
-  id: string; name: string; quota: number; actual: number; remaining: number; surplus?: number; percent: number;
+  id: string; name: string; quota: number; actual: number; remaining: number; surplus?: number; percent: number; missionCount?: number;
   missions: Mission[];
 };
 
@@ -23,7 +23,7 @@ function AreaComparisonChart({ areas }: { areas: Area[] }) {
       return <div className="command-area-chart-row" key={area.id}>
         <div className="command-area-chart-label"><span>{String(index+1).padStart(2,"0")}</span><b>{area.name}</b><strong>{fa(percent)}٪</strong></div>
         <div className="command-area-chart-track"><i style={{width:percent+"%"}}/></div>
-        <small>عملکرد: {fa(area.actual)} از سهمیه {quotaFa(area.quota)} · {area.missions.length} مأموریت</small>
+        <small>{fa(area.missionCount ?? area.missions.filter(m => m.quota > 0).length)} مأموریت دارای سهمیه</small>
       </div>;
     })}
   </div>;
@@ -64,31 +64,19 @@ function LineChart({ points, label }: { points: ChartPoint[]; label: string }) {
   </div>;
 }
 
-function DonutChart({ quota, actual, percent }: { quota: number; actual: number; percent: number }) {
-  const [selected, setSelected] = useState<"actual" | "remaining">("actual");
+function DonutChart({ percent }: { percent: number }) {
   const radius = 48, circumference = 2 * Math.PI * radius;
   const achieved = clamp(percent);
   const achievedLength = circumference * achieved / 100;
-  const remainingLength = circumference - achievedLength;
   return <div className="command-donut-interactive">
-    <svg viewBox="0 0 140 140" role="group" aria-label="نمودار دایره‌ای سهمیه و تحقق">
+    <svg viewBox="0 0 140 140" role="img" aria-label={`میانگین تحقق مأموریت‌های حوزه ${fa(achieved)} درصد`}>
       <circle cx="70" cy="70" r={radius} fill="none" stroke="rgba(148,163,184,.2)" strokeWidth="18"/>
-      <circle cx="70" cy="70" r={radius} fill="none" stroke="#20c997" strokeWidth="18" strokeDasharray={`${achievedLength} ${circumference-achievedLength}`} transform="rotate(-90 70 70)" strokeLinecap="butt" onClick={()=>setSelected("actual")} style={{cursor:"pointer"}}/>
-      <circle cx="70" cy="70" r={radius} fill="none" stroke="#64748b" strokeWidth="18" strokeDasharray={`${remainingLength} ${achievedLength}`} strokeDashoffset={-achievedLength} transform="rotate(-90 70 70)" onClick={()=>setSelected("remaining")} style={{cursor:"pointer"}}/>
+      <circle cx="70" cy="70" r={radius} fill="none" stroke="#20c997" strokeWidth="18" strokeDasharray={`${achievedLength} ${circumference-achievedLength}`} transform="rotate(-90 70 70)" strokeLinecap="butt"/>
       <text x="70" y="67" textAnchor="middle" fill="currentColor" fontSize="22" fontWeight="700">{fa(achieved)}٪</text>
-      <text x="70" y="84" textAnchor="middle" fill="currentColor" opacity=".7" fontSize="10">تحقق</text>
+      <text x="70" y="84" textAnchor="middle" fill="currentColor" opacity=".7" fontSize="10">میانگین تحقق</text>
     </svg>
-    <div className="command-donut-legend">
-      <button type="button" className={selected==="actual"?"active":""} onClick={()=>setSelected("actual")}><i className="actual"/>محقق‌شده</button>
-      <button type="button" className={selected==="remaining"?"active":""} onClick={()=>setSelected("remaining")}><i className="remaining"/>باقی‌مانده</button>
-    </div>
-    <div className="command-chart-selection">
-      <b>{selected==="actual"?"مقدار محقق‌شده":"مقدار باقی‌مانده"}</b>
-      <span>سهمیه کل: {quotaFa(quota)}</span>
-      <span>محقق‌شده: {fa(actual)}</span>
-      {selected==="remaining" ? <strong>باقی‌مانده: {quotaFa(Math.max(0,quota-actual))}</strong> : <strong>درصد تحقق: {fa(achieved)}٪</strong>}
-    </div>
-    <small>برای مشاهده جزئیات هر بخش، روی قسمت نمودار یا راهنمای آن بزنید.</small>
+    <div className="command-chart-selection"><strong>امتیاز بر اساس میانگین درصد مأموریت‌های دارای سهمیه</strong></div>
+    <small>هر مأموریت جداگانه نسبت به سهمیه همان حوزه سنجیده می‌شود؛ جمع واحدهای متفاوت انجام نمی‌شود.</small>
   </div>;
 }
 
@@ -114,13 +102,9 @@ export default function CommandDashboard({ initialAreaId, detailOnly = false }: 
 
   useEffect(() => { load(); }, [load]);
 
-  const totals = useMemo(() => areas.reduce((acc, area) => ({
-    quota: acc.quota + Number(area.quota || 0),
-    actual: acc.actual + Number(area.actual || 0),
-  }), { quota: 0, actual: 0 }), [areas]);
-
   const chosen = areas.find(area => area.id === selectedArea) || null;
-  const overallPercent = totals.quota ? totals.actual / totals.quota * 100 : 0;
+  const scoredAreas = areas.filter(area => (area.missionCount ?? area.missions.filter(m => m.quota > 0).length) > 0);
+  const overallPercent = scoredAreas.length ? scoredAreas.reduce((sum, area) => sum + clamp(area.percent), 0) / scoredAreas.length : 0;
   const donutPercent = chosen ? clamp(chosen.percent) : clamp(overallPercent);
 
   return (
@@ -157,20 +141,18 @@ export default function CommandDashboard({ initialAreaId, detailOnly = false }: 
             </div>
             <div className="command-detail-kpis">
               <div><small>امتیاز کلی حوزه از ۱۰۰</small><b className="good">{fa(clamp(chosen.percent))} / ۱۰۰</b></div>
-              <div><small>درصد تحقق کل مأموریت‌ها</small><b>{fa(chosen.percent)}٪</b></div>
-              <div><small>مجموع سهمیه حوزه</small><b>{quotaFa(chosen.quota)}</b></div>
-              <div><small>مجموع تحقق ثبت‌شده</small><b>{fa(chosen.actual)}</b></div>
+              <div><small>مأموریت‌های دارای سهمیه</small><b>{fa(chosen.missionCount ?? chosen.missions.filter(m => m.quota > 0).length)}</b></div>
             </div>
 
             <div className="command-detail-analytics">
               <article className="command-chart-card command-donut-card">
                 <h4>امتیاز و تحقق کلی حوزه</h4>
-                <DonutChart quota={chosen.quota} actual={chosen.actual} percent={donutPercent}/>
+                <DonutChart percent={donutPercent}/>
 
               </article>
               <article className="command-chart-card command-line-card">
                 <h4>نمودار خطی تحقق مأموریت‌های حوزه</h4>
-                <LineChart points={chosen.missions.map(m => ({label:m.title,value:m.quota ? clamp(m.actual/m.quota*100) : 0,quota:m.quota,actual:m.actual}))} label="درصد تحقق مأموریت‌های حوزه"/>
+                <LineChart points={chosen.missions.filter(m => m.quota > 0).map(m => ({label:m.title,value:clamp(m.actual/m.quota*100),quota:m.quota,actual:m.actual}))} label="درصد تحقق مأموریت‌های حوزه"/>
               </article>
             </div>
 
@@ -180,14 +162,10 @@ export default function CommandDashboard({ initialAreaId, detailOnly = false }: 
                 <b>{fa(chosen.missions.length)} مأموریت</b>
               </div>
               {chosen.missions.length ? <div className="command-mission-grid">{chosen.missions.map(m => {
-                const percent = m.quota ? clamp(m.actual / m.quota * 100) : 0;
+                const percent = m.quota > 0 ? clamp(m.actual / m.quota * 100) : null;
                 return <article className="command-mission-item" key={m.mission_id}>
-                  <div className="command-mission-item-head"><b>{m.title}</b><strong>{fa(percent)}٪ تحقق حوزه</strong></div>
-                  <div className="command-progress"><i style={{width: clamp(percent)+"%"}}/></div>
-                  <div className="command-mission-item-stats">
-                    <span>سهمیه حوزه: {quotaFa(m.quota)}</span>
-                    <span>تحقق حوزه: {fa(m.actual)}</span>
-                  </div>
+                  <div className="command-mission-item-head"><b>{m.title}</b><strong>{percent===null?"بدون سهمیه":fa(percent)+"٪ تحقق"}</strong></div>
+                  {percent!==null ? <><div className="command-progress"><i style={{width: clamp(percent)+"%"}}/></div><div className="command-mission-item-stats"><span>سهمیه حوزه: {quotaFa(m.quota)}</span><span>تحقق حوزه: {fa(m.actual)}</span></div></> : <div className="command-mission-item-stats"><span>برای این مأموریت سهمیه‌ای به حوزه تخصیص نیافته است.</span></div>}
                 </article>;
               })}</div> : <div className="command-empty-chart">برای این حوزه مأموریت فعالی ثبت نشده است.</div>}
             </section>
@@ -201,7 +179,7 @@ export default function CommandDashboard({ initialAreaId, detailOnly = false }: 
             <div className="command-area-grid">{areas.map((area,index)=><Link href={"/dashboard/command/"+area.id} className="command-area-card" key={area.id}>
               <span className="command-area-index">{String(index+1).padStart(2,"0")}</span>
               <span className="command-area-card-main"><b>{area.name}</b><small>{fa(area.missions.length)} مأموریت</small></span>
-              <span className="command-area-card-progress"><b>{fa(clamp(area.percent))}٪</b><i><em style={{width:clamp(area.percent)+"%"}}/></i><small>{fa(area.actual)} از {quotaFa(area.quota)}</small></span>
+              <span className="command-area-card-progress"><b>{fa(clamp(area.percent))}٪</b><i><em style={{width:clamp(area.percent)+"%"}}/></i><small>{fa(area.missionCount ?? area.missions.filter(m => m.quota > 0).length)} مأموریت دارای سهمیه</small></span>
               <span className="command-area-open">جزئیات ←</span>
             </Link>)}</div>
             <div className="command-overview-chart">
