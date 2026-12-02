@@ -12,7 +12,7 @@ export async function GET(){
  const privileged=leaders.includes(ctx.profile.role);
  if(!privileged&&!["area_manager","area_force"].includes(ctx.profile.role))return NextResponse.json({message:"دسترسی مشاهده ارزیابی عملکرد ندارید."},{status:403});
 
- const {data:areas,error:areaError}=await db.from("areas").select("id,name").eq("is_active",true).order("name");
+ const {data:areas,error:areaError}=await db.from("areas").select("id,name").order("name");
  if(areaError)return NextResponse.json({message:"دریافت حوزه‌ها ناموفق بود."},{status:500});
  const visibleAreas=(areas??[]).filter((area:any)=>privileged||(ctx.areaIds??[]).includes(area.id));
  const areaIds=visibleAreas.map((area:any)=>area.id);
@@ -23,8 +23,8 @@ export async function GET(){
   .eq("is_active",true).order("created_at",{ascending:false});
  if(missionError)return NextResponse.json({message:"دریافت مأموریت‌ها ناموفق بود."},{status:500});
 
- const activeMissions=missions??[];
- const missionIds=activeMissions.map((mission:any)=>mission.id);
+ const evaluatedMissions=missions??[];
+ const missionIds=evaluatedMissions.map((mission:any)=>mission.id);
  const [scoresRes,quotasRes,reportsRes]=await Promise.all([
   db.from("mission_scores").select("mission_id,area_id,actual_value,updated_at").in("area_id",areaIds),
   missionIds.length
@@ -40,7 +40,7 @@ export async function GET(){
  const rankings=visibleAreas.map((area:any)=>{
   const ownScores=scoreRows.filter((row:any)=>row.area_id===area.id);
   const ownQuotas=quotaRows.filter((row:any)=>row.area_id===area.id);
-  const missionResults=activeMissions.map((mission:any)=>{
+  const missionResults=evaluatedMissions.map((mission:any)=>{
    const allocation=ownQuotas.find((row:any)=>row.mission_id===mission.id);
    const quota=Math.max(0,Number(allocation?.quota_value)||0);
    const score=ownScores.find((row:any)=>row.mission_id===mission.id);
@@ -67,10 +67,10 @@ export async function GET(){
 
  return NextResponse.json({
   rankings,
-  missions:activeMissions.map((mission:any)=>({id:mission.id,title:mission.title,unit:mission.unit,group_name:mission.category_groups?.name??"بخش"})),
+  missions:evaluatedMissions.map((mission:any)=>({id:mission.id,title:mission.title,unit:mission.unit,group_name:mission.category_groups?.name??"بخش"})),
   summary:{
    areas:rankings.length,
-   missions:activeMissions.length,
+   missions:evaluatedMissions.length,
    average:rankings.length?round1(rankings.reduce((sum:number,area:any)=>sum+area.score,0)/rankings.length):0
   },
   scoring:"امتیاز هر حوزه برابر میانگین درصد تحقق مأموریت‌های فعال دارای سهمیه همان حوزه است. درصد هر مأموریت از عملکرد ثبت‌شده تقسیم بر سهمیه اختصاص‌یافته به همان حوزه محاسبه و حداکثر ۱۰۰٪ لحاظ می‌شود. گزارش‌ها در امتیاز دخالت ندارند. مأموریت بدون سهمیه برای آن حوزه از میانگین کنار گذاشته می‌شود؛ اگر هیچ سهمیه فعالی تخصیص نیافته باشد، امتیاز صفر است."
