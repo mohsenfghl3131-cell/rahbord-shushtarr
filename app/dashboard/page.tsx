@@ -23,12 +23,13 @@ export default async function Dashboard() {
     categoryIds = (data ?? []).map((x:any)=>x.id);
   }
   const [{data:missions,error:missionError},{data:areas,error:areaError}] = await Promise.all([
-    db.from("missions").select("id,title,unit,group_id,category_groups(name)").eq("is_active",true).order("created_at",{ascending:false}),
+    db.from("missions").select("id,title,unit,group_id,is_active,category_groups(name)").order("created_at",{ascending:false}),
     db.from("areas").select("id,name").eq("is_active",true).order("name")
   ]);
   if (missionError || areaError) throw new Error("دریافت اطلاعات مأموریت‌ها ناموفق بود.");
   const visibleAreas = (areas ?? []).filter((a:any)=>!areaIds || areaIds.includes(a.id));
   const visibleMissions = (missions ?? []).filter((m:any)=>!sectionScoped || categoryIds.includes(m.group_id));
+  const activeMissionCount = visibleMissions.filter((m:any)=>m.is_active).length;
   const missionIds = visibleMissions.map((m:any)=>m.id);
   const visibleAreaIds = visibleAreas.map((a:any)=>a.id);
   const [quotaRes,scoreRes] = await Promise.all([
@@ -76,18 +77,18 @@ export default async function Dashboard() {
       <h1>سامانه راهبرد شوشتر</h1><p>مرکز یکپارچه مدیریت، فرماندهی و پایش عملکرد مأموریت‌ها</p>
       <div className="welcome-motto"><span>✦</span> هم‌افزایی، مسئولیت‌پذیری و خدمت هوشمندانه <span>✦</span></div>
       <div className="welcome-meta"><span>امروز {now.toLocaleDateString("fa-IR",{weekday:"long",day:"numeric",month:"long"})}</span><span>آخرین به‌روزرسانی: اکنون</span></div>
-    </div><div className="welcome-orbit"><div><strong>{visibleMissions.length.toLocaleString("fa-IR")}</strong><small>مأموریت فعال</small></div></div></section>
+    </div><div className="welcome-orbit"><div><strong>{activeMissionCount.toLocaleString("fa-IR")}</strong><small>مأموریت فعال</small></div></div></section>
     <DailyMessage canEdit={["main_admin","deputy","battalion_commander"].includes(role)}/>
     {["main_admin","deputy","battalion_commander","area_manager","area_force"].includes(role)&&<section className="panel command-entry-panel"><div className="panel-title"><div><span className="panel-eyebrow">COMMAND CENTER</span><h2>داشبورد فرماندهی</h2><small>مشاهده امتیاز و میزان تحقق مأموریت‌های حوزه‌ها</small></div><Link className="button neon-button" href="/dashboard/command">ورود به داشبورد ←</Link></div></section>}
     <section className="stats">
-      <Stat label="مأموریت‌های فعال" value={visibleMissions.length} tone="blue" note="مأموریت‌های قابل مشاهده"/>
+      <Stat label="مأموریت‌های فعال" value={activeMissionCount} tone="blue" note="مأموریت‌های فعال؛ سوابق مأموریت‌های پایان‌یافته در تحلیل باقی می‌ماند"/>
       <Stat label="مأموریت‌های دارای سهمیه" value={allocated.length} tone="cyan" note="دارای سهمیه تخصیص‌یافته"/>
       <Stat label="میانگین تحقق مأموریت‌ها" value={Math.round(average)} suffix="٪" tone="green" note="بر اساس مأموریت‌های دارای سهمیه"/>
       <Stat label="حوزه‌های دارای عملکرد" value={areaRows.length} tone="violet" note="دارای سهمیه و امتیاز مأموریت"/>
     </section>
     <section className="dashboard-grid dashboard-grid-pro">
       <section className="panel wide"><div className="panel-title"><div><span className="panel-eyebrow">MISSION PROGRESS</span><h2>میزان تحقق مأموریت‌ها</h2><small>درصد تحقق هر مأموریت بر اساس مجموع سهمیه حوزه‌های قابل مشاهده</small></div><Link href="/analytics">تحلیل کامل ←</Link></div>
-        <div className="area-ranking">{missionRows.filter(m=>m.quota>0).slice(0,8).map((m,i)=><div className="area-rank" key={m.id}><b className="rank-number">{String(i+1).padStart(2,"0")}</b><div className="area-rank-main"><div><strong>{m.title}</strong><small>{m.actual.toLocaleString("fa-IR")} از {m.quota.toLocaleString("fa-IR")} {m.unit}</small></div><b>{Math.round(m.percent).toLocaleString("fa-IR")}٪</b></div><div className="area-bar"><i style={{width:m.percent+"%"}}/></div></div>)}{allocated.length===0&&<div className="empty-state">هنوز برای مأموریت‌های فعال سهمیه‌ای تخصیص داده نشده است.</div>}</div>
+        <div className="area-ranking">{missionRows.filter(m=>m.quota>0).slice(0,8).map((m,i)=><div className="area-rank" key={m.id}><b className="rank-number">{String(i+1).padStart(2,"0")}</b><div className="area-rank-main"><div><strong>{m.title}</strong><small>{m.actual.toLocaleString("fa-IR")} از {m.quota.toLocaleString("fa-IR")} {m.unit}</small></div><b>{Math.round(m.percent).toLocaleString("fa-IR")}٪</b></div><div className="area-bar"><i style={{width:m.percent+"%"}}/></div></div>)}{allocated.length===0&&<div className="empty-state">هنوز برای مأموریت‌ها سهمیه‌ای تخصیص داده نشده است.</div>}</div>
       </section>
       <section className="panel"><div className="panel-title"><div><span className="panel-eyebrow">AREA PERFORMANCE</span><h2>عملکرد حوزه‌ها</h2></div></div>
         <div className="area-ranking">{areaRows.slice(0,6).map((a,i)=><div className="area-rank" key={a.id}><b className="rank-number">{String(i+1).padStart(2,"0")}</b><div className="area-rank-main"><div><strong>{a.name}</strong><small>{a.missionCount.toLocaleString("fa-IR")} مأموریت دارای سهمیه</small></div><b>{Math.round(a.percent).toLocaleString("fa-IR")}٪</b></div><div className="area-bar"><i style={{width:a.percent+"%"}}/></div></div>)}{areaRows.length===0&&<div className="empty-state">داده‌ای برای عملکرد حوزه‌ها وجود ندارد.</div>}</div>
