@@ -96,6 +96,20 @@ export async function PATCH(request:Request){
  const ctx=await getCurrentContext();
  if(!ctx)return NextResponse.json({message:"احراز هویت لازم است."},{status:401});
  const b=await request.json(),admin=db();
+ if(b.action==="close_mission"){
+  const missionId=String(b.mission_id??"").trim();
+  if(!missionId)return NextResponse.json({message:"شناسه مأموریت معتبر نیست."},{status:400});
+  const {data:mission,error:lookupError}=await admin.from("missions").select("id,group_id,title,is_active").eq("id",missionId).maybeSingle();
+  if(lookupError)return NextResponse.json({message:"بررسی مأموریت ناموفق بود: "+lookupError.message},{status:500});
+  if(!mission)return NextResponse.json({message:"مأموریت پیدا نشد."},{status:404});
+  if(!canEditMission(ctx,mission.group_id))return NextResponse.json({message:"اجازه پایان دادن به این مأموریت را ندارید."},{status:403});
+  if(!mission.is_active)return NextResponse.json({ok:true,message:"این مأموریت قبلاً پایان یافته است."});
+  const {data:updated,error:updateError}=await admin.from("missions").update({is_active:false}).eq("id",missionId).eq("is_active",true).select("id").maybeSingle();
+  if(updateError)return NextResponse.json({message:"پایان مأموریت انجام نشد: "+updateError.message},{status:500});
+  if(!updated)return NextResponse.json({message:"وضعیت مأموریت تغییر نکرد؛ دوباره فهرست را تازه‌سازی کنید."},{status:409});
+  await admin.from("audit_logs").insert({user_id:ctx.user.id,action:"mission.close",entity_type:"mission",entity_id:missionId,metadata:{title:mission.title,group_id:mission.group_id}});
+  return NextResponse.json({ok:true,message:"مأموریت با موفقیت پایان یافت."});
+ }
  if(b.action==="edit_mission"){
   const missionId=String(b.mission_id??""),title=String(b.title??"").trim(),description=String(b.description??"").trim(),unit=String(b.unit??"عدد").trim()||"عدد";
   const deadlineAt=b.deadline_at?new Date(b.deadline_at):null;
