@@ -60,7 +60,7 @@ export default async function Dashboard() {
   const isSenior=["main_admin","deputy","battalion_commander"].includes(role);
   const canManageAreas=["main_admin","deputy","battalion_commander","area_manager"].includes(role);
   const shortcuts=[
-    {href:"/missions",icon:"◎",title:"مأموریت‌ها",detail:"ثبت و پیگیری عملکرد مأموریت‌ها"},
+    {href:"/session",icon:"◎",title:"مأموریت‌ها",detail:"ثبت و پیگیری عملکرد مأموریت‌ها"},
     {href:"/reports/new",icon:"＋",title:"ثبت گزارش جدید",detail:"ارسال گزارش متنی و مستندات"},
     {href:"/reports/mine",icon:"▤",title:"گزارش‌های من",detail:"پیگیری گزارش‌های ثبت‌شده"},
     {href:"/messages",icon:"✉",title:"صندوق نامه‌ها",detail:"مشاهده و ارسال نامه"},
@@ -90,7 +90,7 @@ export default async function Dashboard() {
       <section className="panel"><div className="panel-title"><div><span className="panel-eyebrow">AREA PERFORMANCE</span><h2>عملکرد حوزه‌ها</h2></div></div>
         <div className="area-ranking">{areaRows.slice(0,6).map((a,i)=><div className="area-rank" key={a.id}><b className="rank-number">{String(i+1).padStart(2,"0")}</b><div className="area-rank-main"><div><strong>{a.name}</strong><small>{a.missionCount.toLocaleString("fa-IR")} مأموریت دارای سهمیه</small></div><b>{Math.round(a.percent).toLocaleString("fa-IR")}٪</b></div><div className="area-bar"><i style={{width:a.percent+"%"}}/></div></div>)}{areaRows.length===0&&<div className="empty-state">داده‌ای برای عملکرد حوزه‌ها وجود ندارد.</div>}</div>
       </section>
-      <section className="panel wide"><div className="panel-title"><div><span className="panel-eyebrow">RECENT MISSION UPDATES</span><h2>آخرین ثبت عملکرد مأموریت‌ها</h2></div><Link href="/missions">مشاهده مأموریت‌ها ←</Link></div>
+      <section className="panel wide"><div className="panel-title"><div><span className="panel-eyebrow">RECENT MISSION UPDATES</span><h2>آخرین ثبت عملکرد مأموریت‌ها</h2></div><Link href="/session">مشاهده مأموریت‌ها ←</Link></div>
         <div className="recent-table">{recentScores.map((s:any)=><div className="recent-row" key={s.mission_id+":"+s.area_id}><span className="status approved">ثبت‌شده</span><div><b>{scoreMissionMap.get(s.mission_id)??"مأموریت"}</b><small>{visibleAreas.find((a:any)=>a.id===s.area_id)?.name??"—"} · مقدار تحقق: {Number(s.actual_value||0).toLocaleString("fa-IR")}</small></div><time>{new Date(s.updated_at).toLocaleDateString("fa-IR",{day:"numeric",month:"short"})}</time></div>)}{recentScores.length===0&&<div className="empty-state">هنوز عملکردی برای مأموریت‌ها ثبت نشده است.</div>}</div>
       </section>
     </section>
