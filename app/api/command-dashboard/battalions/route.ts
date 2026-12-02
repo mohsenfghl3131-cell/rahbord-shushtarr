@@ -40,7 +40,7 @@ export async function GET() {
     admin.from("battalions").select("id,name").in("id", battalionIds.length ? battalionIds : [EMPTY]),
     admin.from("battalion_areas").select("battalion_id,area_id,areas(id,name,code)").in("battalion_id", battalionIds),
     isSenior ? admin.from("areas").select("id,name,code").eq("is_active", true).order("name") : Promise.resolve({ data: [], error: null }),
-    admin.from("missions").select("id,title,unit,target_value,group_id,category_groups(name)").eq("is_active", true).order("created_at", { ascending: false }),
+    admin.from("missions").select("id,title,unit,target_value,group_id,category_groups(name),is_active").order("created_at", { ascending: false }),
     admin.from("mission_battalion_quotas").select("mission_id,battalion_id,quota_value").in("battalion_id", battalionIds),
     admin.from("mission_area_quotas").select("mission_id,area_id,quota_value"),
     admin.from("mission_scores").select("mission_id,area_id,actual_value")
