@@ -42,29 +42,51 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     patch.role = body.role;
   }
 
+  const nextRole = typeof body.role === "string" ? body.role : target.role;
+  const roleChanged = nextRole !== target.role;
+
   let groupIds: string[] | null = null;
   if (Array.isArray(body.group_ids)) {
     groupIds = Array.from(new Set((body.group_ids as unknown[]).filter((v): v is string => typeof v === "string" && v.trim().length > 0).map(v => v.trim())));
     const { data: validGroups, error: groupError } = await admin.from("category_groups").select("id").in("id", groupIds).eq("is_active", true);
     if (groupError || (validGroups ?? []).length !== groupIds.length) return NextResponse.json({ message: "یک یا چند بخش انتخاب‌شده معتبر نیست." }, { status: 400 });
-    if ((body.role ?? target.role) === "section_manager" && groupIds.length === 0) return NextResponse.json({ message: "برای مسئول بخش حداقل یک بخش انتخاب کنید." }, { status: 400 });
   }
 
-  // Validate all requested area IDs before changing the profile to avoid partial updates.
   let areaIds: string[] | null = null;
   if (Array.isArray(body.area_ids)) {
     const rawAreaIds = (body.area_ids as unknown[])
       .filter((value): value is string => typeof value === "string" && value.trim().length > 0)
       .map((value) => value.trim());
     areaIds = Array.from(new Set(rawAreaIds));
-
     const { data: validAreas, error: areaError } = await admin.from("areas").select("id").in("id", areaIds);
     if (areaError || (validAreas ?? []).length !== areaIds.length) {
       return NextResponse.json({ message: "یک یا چند حوزه انتخاب‌شده معتبر نیست." }, { status: 400 });
     }
   }
 
-  if ((body.role ?? target.role) === "section_manager" && Array.isArray(body.area_ids) && body.area_ids.length > 0) return NextResponse.json({ message: "مسئول بخش نباید به حوزه‌ای متصل باشد." }, { status: 400 });
+  if (nextRole === "section_manager") {
+    if (target.role !== "section_manager" && groupIds === null) {
+      return NextResponse.json({ message: "برای تبدیل کاربر به مسئول بخش، حداقل یک بخش انتخاب کنید." }, { status: 400 });
+    }
+    if (groupIds !== null && groupIds.length === 0) {
+      return NextResponse.json({ message: "مسئول بخش باید حداقل یک بخش تحت مسئولیت داشته باشد." }, { status: 400 });
+    }
+    if (areaIds !== null && areaIds.length > 0) {
+      return NextResponse.json({ message: "مسئول بخش نباید به حوزه‌ای متصل باشد." }, { status: 400 });
+    }
+    if (areaIds === null) areaIds = [];
+  } else if (roleChanged && groupIds === null) {
+    // A user who is no longer a section manager must not retain old section permissions.
+    groupIds = [];
+  }
+
+  if (roleChanged && ["main_admin", "deputy", "battalion_commander"].includes(nextRole) && areaIds === null) {
+    // Leadership roles use their role-based scope, not stale area assignments.
+    areaIds = [];
+  }
+  if (roleChanged && ["area_manager", "area_force"].includes(nextRole) && target.role === "section_manager" && areaIds === null) {
+    return NextResponse.json({ message: "برای تغییر مسئول بخش به نقش حوزه‌ای، حوزه‌های مجاز را انتخاب کنید." }, { status: 400 });
+  }
 
   const { error } = await admin.from("profiles").update(patch).eq("id", id);
   if (error) return NextResponse.json({ message: "ویرایش اطلاعات کاربر انجام نشد." }, { status: 500 });
@@ -84,6 +106,11 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     const { error: removeGroupsError } = await admin.from("category_group_responsibles").delete().eq("user_id", id);
     if (removeGroupsError) return NextResponse.json({ message: "به‌روزرسانی مسئولیت بخش‌ها انجام نشد." }, { status: 500 });
     if (groupIds.length) { const { error: addGroupsError } = await admin.from("category_group_responsibles").insert(groupIds.map(group_id => ({ user_id: id, group_id }))); if (addGroupsError) return NextResponse.json({ message: "ثبت بخش‌های تحت مسئولیت انجام نشد." }, { status: 500 }); }
+  }
+
+  if (roleChanged && target.role === "battalion_commander" && nextRole !== "battalion_commander") {
+    const { error: commanderError } = await admin.from("battalion_commander_assignments").delete().eq("user_id", id);
+    if (commanderError) return NextResponse.json({ message: "حذف انتساب فرماندهی قبلی انجام نشد." }, { status: 500 });
   }
 
   await admin.from("audit_logs").insert({
