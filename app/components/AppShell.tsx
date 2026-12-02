@@ -271,6 +271,18 @@ export default function AppShell({ children }: Props) {
         </div>
       </aside>
 
+      {collapsed && (
+        <button
+          type="button"
+          className="sidebar-reopen-edge"
+          aria-label="باز کردن منوی کناری"
+          title="باز کردن منوی کناری"
+          onClick={() => setCollapsed(false)}
+        >
+          ‹
+        </button>
+      )}
+
       <div className="main">
         <header className="header unified-header">
           <button
