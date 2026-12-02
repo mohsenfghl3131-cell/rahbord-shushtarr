@@ -296,6 +296,16 @@ export default function AppShell({ children }: Props) {
             <small>{theme === "dark" ? "روشن" : "تاریک"}</small>
           </button>
 
+          <button
+            className="notification-bell site-refresh-button"
+            type="button"
+            aria-label="بروزرسانی و رفرش سایت"
+            title="بروزرسانی و رفرش سایت"
+            onClick={() => window.location.reload()}
+          >
+            <span aria-hidden="true">↻</span>
+          </button>
+
           <div className="notification-wrap">
             <button className={"notification-bell" + (notificationsOpen ? " active" : "")} type="button" aria-label="اعلان‌ها" aria-expanded={notificationsOpen} title="اعلان‌ها" onClick={() => setNotificationsOpen((value) => !value)}>
               <span aria-hidden="true">🔔</span>
