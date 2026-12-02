@@ -47,7 +47,7 @@ export async function GET(){
  const visibleBattalionQuotas=(battalionQuotas??[]).filter((q:any)=>!commanderBattalionId||q.battalion_id===commanderBattalionId);
  return NextResponse.json({
   missions:missions??[],areas,scores:visibleScores,area_quotas:visibleQuotas,battalion_quotas:visibleBattalionQuotas,
-  can_create:canCreateMission(ctx),can_delete:isSenior,can_enter:canEnter(ctx),is_leader:isLeader,role:ctx.profile.role,assigned_battalion_id:commanderBattalionId
+  can_create:canCreateMission(ctx),can_delete:isSenior||groupIds.length>0,can_enter:canEnter(ctx),is_leader:isLeader,role:ctx.profile.role,assigned_battalion_id:commanderBattalionId
  });
 }
 
@@ -162,13 +162,25 @@ export async function PATCH(request:Request){
 export async function DELETE(request:Request){
  const ctx=await getCurrentContext();
  if(!ctx)return NextResponse.json({message:"احراز هویت لازم است."},{status:401});
- const {mission_id}=await request.json(),id=String(mission_id??"");
+ let payload:any={};
+ try{payload=await request.json();}catch{}
+ const id=String(payload?.mission_id??new URL(request.url).searchParams.get("mission_id")??"").trim();
  if(!id)return NextResponse.json({message:"شناسه مأموریت معتبر نیست."},{status:400});
- const admin=db(),{data:mission}=await admin.from("missions").select("id,group_id,title").eq("id",id).maybeSingle();
- if(!mission)return NextResponse.json({message:"مأموریت پیدا نشد."},{status:404});
+ const admin=db();
+ const {data:mission,error:lookupError}=await admin.from("missions").select("id,group_id,title").eq("id",id).maybeSingle();
+ if(lookupError){
+  console.error("mission delete lookup failed",lookupError);
+  return NextResponse.json({message:"بررسی مأموریت برای حذف ناموفق بود: "+lookupError.message},{status:500});
+ }
+ if(!mission)return NextResponse.json({message:"مأموریت پیدا نشد یا قبلاً حذف شده است."},{status:404});
  if(!canManage(ctx,mission.group_id))return NextResponse.json({message:"اجازه حذف این مأموریت را ندارید."},{status:403});
- const {error}=await admin.from("missions").delete().eq("id",id);
- if(error)return NextResponse.json({message:"حذف مأموریت انجام نشد."},{status:500});
- await admin.from("audit_logs").insert({user_id:ctx.user.id,action:"mission.delete",entity_type:"mission",entity_id:id,metadata:{title:mission.title,group_id:mission.group_id}});
- return NextResponse.json({ok:true});
+ const {data:deleted,error:deleteError}=await admin.from("missions").delete().eq("id",id).select("id").maybeSingle();
+ if(deleteError){
+  console.error("mission delete failed",deleteError);
+  return NextResponse.json({message:"حذف مأموریت انجام نشد: "+deleteError.message},{status:500});
+ }
+ if(!deleted)return NextResponse.json({message:"مأموریت حذف نشد؛ رکوردی برای حذف پیدا نشد."},{status:409});
+ const {error:auditError}=await admin.from("audit_logs").insert({user_id:ctx.user.id,action:"mission.delete",entity_type:"mission",entity_id:id,metadata:{title:mission.title,group_id:mission.group_id}});
+ if(auditError)console.error("mission delete audit log failed",auditError);
+ return NextResponse.json({ok:true,message:"مأموریت با موفقیت حذف شد."});
 }
