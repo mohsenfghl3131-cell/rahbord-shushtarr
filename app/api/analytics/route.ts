@@ -17,7 +17,7 @@ export async function GET(request:Request){
  if(!senior&&(ctx.responsibleGroupIds??[]).length)groupIds=ctx.responsibleGroupIds;
  const [{data:areas,error:areaError},{data:allMissions,error:missionError}]=await Promise.all([
   db.from("areas").select("id,name").eq("is_active",true),
-  db.from("missions").select("id,title,unit,group_id,is_active").eq("is_active",true).order("created_at",{ascending:false})
+  db.from("missions").select("id,title,unit,group_id,is_active").order("created_at",{ascending:false})
  ]);
  if(areaError||missionError)return NextResponse.json({message:"دریافت اطلاعات مأموریت‌ها ناموفق بود."},{status:500});
  const areaScoped=ctx.profile.role==="area_manager"||ctx.profile.role==="area_force";
