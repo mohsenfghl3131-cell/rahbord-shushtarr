@@ -12,7 +12,7 @@ export async function GET(){
  const privileged=leaders.includes(ctx.profile.role);
  if(!privileged&&!["area_manager","area_force"].includes(ctx.profile.role))return NextResponse.json({message:"دسترسی مشاهده ارزیابی عملکرد ندارید."},{status:403});
 
- const {data:areas,error:areaError}=await db.from("areas").select("id,name").order("name");
+ const {data:areas,error:areaError}=await db.from("areas").select("id,name").eq("is_active",true).order("name");
  if(areaError)return NextResponse.json({message:"دریافت حوزه‌ها ناموفق بود."},{status:500});
  const visibleAreas=(areas??[]).filter((area:any)=>privileged||(ctx.areaIds??[]).includes(area.id));
  const areaIds=visibleAreas.map((area:any)=>area.id);
@@ -20,7 +20,7 @@ export async function GET(){
 
  const {data:missions,error:missionError}=await db.from("missions")
   .select("id,title,target_value,unit,group_id,is_active,category_groups(name)")
-  .eq("is_active",true).order("created_at",{ascending:false});
+  .order("created_at",{ascending:false});
  if(missionError)return NextResponse.json({message:"دریافت مأموریت‌ها ناموفق بود."},{status:500});
 
  const evaluatedMissions=missions??[];
