@@ -43,7 +43,7 @@ export default async function Dashboard() {
     const actual=ss.reduce((n:number,s:any)=>n+Math.max(0,Number(s.actual_value)||0),0);
     return {id:m.id,title:m.title,unit:m.unit||"عدد",quota,actual,percent:quota>0?Math.min(100,actual/quota*100):0,areas:qs.filter((q:any)=>Number(q.quota_value)>0).length};
   });
-  const areaRows:AreaRow[]=visibleAreas.map((a:any)=>{
+  const allAreaRows:AreaRow[]=visibleAreas.map((a:any)=>{
     const rows=visibleMissions.map((m:any)=>{
       const q=quotas.find((x:any)=>x.mission_id===m.id&&x.area_id===a.id);
       const s=scores.find((x:any)=>x.mission_id===m.id&&x.area_id===a.id);
@@ -51,9 +51,11 @@ export default async function Dashboard() {
       return quota>0?Math.min(100,Math.max(0,(Number(s?.actual_value)||0)/quota*100)):null;
     }).filter((v:number|null):v is number=>v!==null);
     return {id:a.id,name:a.name,percent:rows.length?rows.reduce((n,v)=>n+v,0)/rows.length:0,missionCount:rows.length};
-  }).filter(a=>a.missionCount>0).sort((a,b)=>b.percent-a.percent);
+  }).sort((a,b)=>b.percent-a.percent);
+  const areaRows=allAreaRows.filter(a=>a.missionCount>0);
   const allocated=missionRows.filter(m=>m.quota>0);
-  const average=allocated.length?allocated.reduce((n,m)=>n+m.percent,0)/allocated.length:0;
+  // The official dashboard average is the arithmetic mean of all 10 active areas. Areas without quota count as 0.
+  const average=allAreaRows.reduce((n,a)=>n+a.percent,0)/10;
   const recentScores=[...scores].sort((a:any,b:any)=>String(b.updated_at).localeCompare(String(a.updated_at))).slice(0,6);
   const scoreMissionMap=new Map(visibleMissions.map((m:any)=>[m.id,m.title]));
   const now=new Date();
