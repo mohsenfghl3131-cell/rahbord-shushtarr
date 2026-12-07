@@ -49,16 +49,8 @@ export default function LoginPage() {
         }
       `}</style>
       <div className="auth-brand">
-        <div className="auth-brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 120 120" fill="none">
-            <circle cx="60" cy="60" r="54" stroke="#E7C16F" strokeWidth="3"/>
-            <path d="M22 64h76" stroke="#E7C16F" strokeWidth="2" opacity=".8"/>
-            <path d="M30 59V39l11-12 11 12v20M55 59V31l10-12 10 12v28M80 59V42l9-10 9 10v17" stroke="#E7C16F" strokeWidth="3" strokeLinejoin="round"/>
-            <path d="M16 70c14-13 25-13 39 0s25 13 49 0M18 82c13-10 24-10 37 0s25 10 47 0" stroke="#27C8F3" strokeWidth="6" strokeLinecap="round"/>
-            <path d="M23 92h74" stroke="#DDB45C" strokeWidth="2"/>
-            <path d="M14 37h13M93 25h13M13 48h8M100 48h8" stroke="#E7C16F" strokeWidth="2" strokeLinecap="round"/>
-            <circle cx="14" cy="37" r="3" fill="#E7C16F"/><circle cx="106" cy="25" r="3" fill="#E7C16F"/>
-          </svg>
+        <div className="auth-brand-mark">
+          <img src="/app-icon.svg?v=20261207-logo" alt="شعار سامانه راهبرد شوشتر" />
         </div>
         <h1>سامانه راهبرد شوشتر</h1>
         <p>مدیریت هوشمند، برای آینده‌ای روشن‌تر</p>
