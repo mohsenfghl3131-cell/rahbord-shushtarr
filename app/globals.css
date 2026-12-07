@@ -4925,3 +4925,6 @@ html[data-theme="light"] .command-page-shell .command-chart-selection b{color:#1
     background-size:cover,cover,cover !important;
   }
 }
+
+/* Ensure the official app logo is sized correctly on the login screen */
+.auth-brand-mark img{width:100%;height:100%;display:block;object-fit:contain;filter:drop-shadow(0 5px 18px rgba(0,0,0,.4))}
