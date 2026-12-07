@@ -95,6 +95,7 @@ export default function LoginPage() {
           {loading ? "در حال احراز هویت…" : "ورود امن به سامانه"}
         </button>
       </form>
+      <p className="auth-image-credit">تصاویر آبشارهای شوشتر: Iman Yari و Alireza-Obohat · CC BY-SA 4.0 · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">مجوز تصویر</a></p>
     </main>
   );
 }
