@@ -103,8 +103,9 @@ export default function CommandDashboard({ initialAreaId, detailOnly = false }: 
   useEffect(() => { load(); }, [load]);
 
   const chosen = areas.find(area => area.id === selectedArea) || null;
-  // The official dashboard average is based on all 10 areas; an area without allocated missions contributes 0.
-  const overallPercent = areas.reduce((sum, area) => sum + clamp(area.percent), 0) / 10;
+  // The API returns all 10 areas for senior admins or only the assigned battalion's areas.
+  // Areas without allocated missions contribute 0 to the visible-area average.
+  const overallPercent = areas.length ? areas.reduce((sum, area) => sum + clamp(area.percent), 0) / areas.length : 0;
   const donutPercent = chosen ? clamp(chosen.percent) : clamp(overallPercent);
 
   return (
