@@ -53,6 +53,10 @@ export default function LoginPage() {
           font-size: 9px;
           text-decoration: none;
           backdrop-filter: blur(8px);
+          direction: rtl;
+          text-align: center;
+        }
+        .auth-photo-credit a { color: #a9e5ff; text-decoration: underline; text-underline-offset: 2px; }
         }
         .auth-photo-credit:hover { color: #fff; background: rgba(2,20,45,.82); }
         @media (max-width: 600px) {
@@ -118,9 +122,11 @@ export default function LoginPage() {
           {loading ? "در حال احراز هویت…" : "ورود امن به سامانه"}
         </button>
       </form>
-      <a className="auth-photo-credit" href="https://commons.wikimedia.org/wiki/File:Shushtar_Historical_Hydraulic_System_Panorama.jpg" target="_blank" rel="noreferrer">
-        تصویر دسکتاپ: Iman Yari · تصویر موبایل: Alireza-Obohat · CC BY-SA 4.0
-      </a>
+      <div className="auth-photo-credit">
+        تصویر دسکتاپ: <a href="https://commons.wikimedia.org/wiki/File:Shushtar_Historical_Hydraulic_System_Panorama.jpg" target="_blank" rel="noreferrer">Iman Yari</a>
+        · تصویر موبایل: <a href="https://commons.wikimedia.org/wiki/File:Shushtar_Historical_Hydraulic_System_1.jpg" target="_blank" rel="noreferrer">Alireza-Obohat</a>
+        · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a>
+      </div>
     </main>
   );
 }
