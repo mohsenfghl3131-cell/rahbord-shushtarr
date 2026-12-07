@@ -18,6 +18,15 @@ export default async function Dashboard() {
   let areaIds: string[] | null = null;
   let categoryIds: string[] = [];
   if (role === "area_manager" || role === "area_force") areaIds = ctx.areaIds ?? [];
+  if (role === "battalion_commander") {
+    const { data: assignment } = await db.from("battalion_commander_assignments").select("battalion_id").eq("user_id", ctx.user.id).maybeSingle();
+    if (assignment?.battalion_id) {
+      const { data: mappedAreas } = await db.from("battalion_areas").select("area_id").eq("battalion_id", assignment.battalion_id);
+      areaIds = (mappedAreas ?? []).map((item: any) => item.area_id);
+    } else {
+      areaIds = [];
+    }
+  }
   if (sectionScoped) {
     const { data } = await db.from("categories").select("id").in("group_id",ctx.responsibleGroupIds).eq("is_active",true);
     categoryIds = (data ?? []).map((x:any)=>x.id);
@@ -55,8 +64,8 @@ export default async function Dashboard() {
   }).sort((a,b)=>b.percent-a.percent);
   const areaRows=allAreaRows.filter(a=>a.missionCount>0);
   const allocated=missionRows.filter(m=>m.quota>0);
-  // The official dashboard average is the arithmetic mean of all 10 active areas. Areas without quota count as 0.
-  const average=allAreaRows.reduce((n,a)=>n+a.percent,0)/10;
+  // Average only the areas visible to this role: 10 for senior admins, 8 or 2 for battalion commanders.
+  const average=allAreaRows.length?allAreaRows.reduce((n,a)=>n+a.percent,0)/allAreaRows.length:0;
   const recentScores=[...scores].sort((a:any,b:any)=>String(b.updated_at).localeCompare(String(a.updated_at))).slice(0,6);
   const scoreMissionMap=new Map(visibleMissions.map((m:any)=>[m.id,m.title]));
   const now=new Date();
