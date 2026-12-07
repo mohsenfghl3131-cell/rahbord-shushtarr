@@ -1,0 +1,41 @@
+name: Vendor login background photos
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/vendor-login-photos.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  vendor-photos:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Download original Shushtar photos and switch login backgrounds to local files
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p public/images
+          curl -fL --retry 3 'https://upload.wikimedia.org/wikipedia/commons/2/26/Shushtar_Historical_Hydraulic_System_Panorama.jpg' -o public/images/login-background-desktop.jpg
+          curl -fL --retry 3 'https://upload.wikimedia.org/wikipedia/commons/9/93/Shushtar_Historical_Hydraulic_System_1.jpg' -o public/images/login-background-mobile.jpg
+          test "$(file -b public/images/login-background-desktop.jpg | cut -d, -f1)" = "JPEG image data"
+          test "$(file -b public/images/login-background-mobile.jpg | cut -d, -f1)" = "JPEG image data"
+          python - <<'PY'
+          from pathlib import Path
+          p = Path("app/login/page.tsx")
+          s = p.read_text()
+          s = s.replace("https://upload.wikimedia.org/wikipedia/commons/2/26/Shushtar_Historical_Hydraulic_System_Panorama.jpg", "/images/login-background-desktop.jpg")
+          s = s.replace("https://upload.wikimedia.org/wikipedia/commons/9/93/Shushtar_Historical_Hydraulic_System_1.jpg", "/images/login-background-mobile.jpg")
+          p.write_text(s)
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/images/login-background-desktop.jpg public/images/login-background-mobile.jpg app/login/page.tsx
+          git commit -m "Host login waterfall backgrounds locally"
+          git push origin main
