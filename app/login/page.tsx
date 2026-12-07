@@ -35,7 +35,7 @@ export default function LoginPage() {
     <main className="auth">
       <style>{`
         .auth {
-          background-image: url("https://upload.wikimedia.org/wikipedia/commons/2/26/Shushtar_Historical_Hydraulic_System_Panorama.jpg") !important;
+          background-image: url("/images/login-background-desktop.jpg") !important;
           background-position: center 56% !important;
           background-size: cover !important;
           background-repeat: no-repeat !important;
@@ -60,7 +60,7 @@ export default function LoginPage() {
         .auth-photo-credit:hover { color: #fff; background: rgba(2,20,45,.82); }
         @media (max-width: 600px) {
           .auth {
-            background-image: url("https://upload.wikimedia.org/wikipedia/commons/9/93/Shushtar_Historical_Hydraulic_System_1.jpg") !important;
+            background-image: url("/images/login-background-mobile.jpg") !important;
             background-position: center center !important;
             background-size: cover !important;
           }
