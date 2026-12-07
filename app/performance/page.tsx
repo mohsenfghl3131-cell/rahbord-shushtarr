@@ -12,7 +12,7 @@ export default function PerformancePage(){
  const filtered=useMemo(()=>rankings.filter(x=>x.name.toLowerCase().includes(query.trim().toLowerCase())),[rankings,query]);
  const top=rankings[0];
  return <AppShell><main className="shell unified-page performance-page">
-  <div className="topbar"><div><span className="eyebrow">PERFORMANCE INTELLIGENCE</span><h1>ارزیابی و رتبه‌بندی عملکرد</h1><p>رتبه‌بندی حوزه‌ها فقط بر اساس میزان تحقق مأموریت‌های دارای سهمیه</p></div><button className="button" onClick={load} disabled={loading}>{loading?"در حال بروزرسانی…":"بروزرسانی آمار"}</button></div>
+  <div className="topbar"><div><span className="eyebrow">PERFORMANCE INTELLIGENCE</span><h1>ارزیابی و رتبه‌بندی عملکرد</h1><p>رتبه‌بندی حوزه‌ها فقط بر اساس میزان تحقق مأموریت‌های دارای سهمیه</p></div><button className="button" onClick={()=>load()} disabled={loading}>{loading?"در حال بروزرسانی…":"بروزرسانی آمار"}</button></div>
   {error&&<div className="error" role="alert">{error}</div>}
   <div className="performance-kpis"><article><small>حوزه‌های ارزیابی‌شده</small><strong>{fa(summary.areas??0)}</strong></article><article><small>کل مأموریت‌ها (فعال و پایان‌یافته)</small><strong>{fa(summary.missions??0)}</strong></article><article><small>میانگین امتیاز حوزه‌ها</small><strong>{fa(summary.average??0)}٪</strong></article><article className="top-performer"><small>رتبه اول فعلی</small><strong>{top?.name??"—"}</strong><span>{top?fa(top.score)+"٪":"داده‌ای موجود نیست"}</span></article></div>
   <section className="panel performance-ranking"><div className="panel-title"><div><span className="panel-eyebrow">LIVE LEADERBOARD</span><h2>جدول رتبه‌بندی حوزه‌ها</h2></div><span className="kpi-inline">{fa(filtered.length)} حوزه</span></div>
