@@ -57,7 +57,6 @@ export default function LoginPage() {
           text-align: center;
         }
         .auth-photo-credit a { color: #a9e5ff; text-decoration: underline; text-underline-offset: 2px; }
-        }
         .auth-photo-credit:hover { color: #fff; background: rgba(2,20,45,.82); }
         @media (max-width: 600px) {
           .auth {
