@@ -35,14 +35,14 @@ export default function LoginPage() {
     <main className="auth">
       <style>{`
         .auth {
-          background-image: url("/images/login-background-desktop.webp") !important;
+          background-image: url("/images/login-background-desktop.webp?v=20261207b") !important;
           background-position: center 56% !important;
           background-size: cover !important;
           background-repeat: no-repeat !important;
         }
         @media (max-width: 600px) {
           .auth {
-            background-image: url("/images/login-background-mobile.webp") !important;
+            background-image: url("/images/login-background-mobile.webp?v=20261207b") !important;
             background-position: center center !important;
             background-size: cover !important;
           }
