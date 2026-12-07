@@ -35,17 +35,33 @@ export default function LoginPage() {
     <main className="auth">
       <style>{`
         .auth {
-          background-image: url("/images/login-background-desktop.webp?v=20261207b") !important;
+          background-image: url("https://upload.wikimedia.org/wikipedia/commons/2/26/Shushtar_Historical_Hydraulic_System_Panorama.jpg") !important;
           background-position: center 56% !important;
           background-size: cover !important;
           background-repeat: no-repeat !important;
         }
+        .auth-photo-credit {
+          position: fixed;
+          left: 12px;
+          bottom: 10px;
+          z-index: 5;
+          color: rgba(235,247,255,.82);
+          background: rgba(2,12,28,.58);
+          border: 1px solid rgba(120,200,245,.25);
+          border-radius: 8px;
+          padding: 5px 9px;
+          font-size: 9px;
+          text-decoration: none;
+          backdrop-filter: blur(8px);
+        }
+        .auth-photo-credit:hover { color: #fff; background: rgba(2,20,45,.82); }
         @media (max-width: 600px) {
           .auth {
-            background-image: url("/images/login-background-mobile.webp?v=20261207b") !important;
+            background-image: url("https://upload.wikimedia.org/wikipedia/commons/9/93/Shushtar_Historical_Hydraulic_System_1.jpg") !important;
             background-position: center center !important;
             background-size: cover !important;
           }
+          .auth-photo-credit { left: 8px; bottom: 7px; font-size: 8px; }
         }
       `}</style>
       <div className="auth-brand">
@@ -102,6 +118,9 @@ export default function LoginPage() {
           {loading ? "در حال احراز هویت…" : "ورود امن به سامانه"}
         </button>
       </form>
+      <a className="auth-photo-credit" href="https://commons.wikimedia.org/wiki/File:Shushtar_Historical_Hydraulic_System_Panorama.jpg" target="_blank" rel="noreferrer">
+        تصویر دسکتاپ: Iman Yari · تصویر موبایل: Alireza-Obohat · CC BY-SA 4.0
+      </a>
     </main>
   );
 }
