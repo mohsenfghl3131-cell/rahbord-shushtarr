@@ -1,4 +1,4 @@
-const CACHE="rahbord-shell-v4";
+const CACHE="rahbord-shell-v5";
 const CORE=["/offline.html","/icon.svg","/manifest.webmanifest","/rahbord-icon-192.png","/app-icon.svg"];
 self.addEventListener("install",event=>{event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(CORE)).catch(()=>{}));self.skipWaiting()});
 self.addEventListener("activate",event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith("rahbord-shell-")&&key!==CACHE).map(key=>caches.delete(key)))));self.clients.claim()});
