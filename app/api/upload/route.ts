@@ -43,7 +43,7 @@ export async function POST(request:Request){
 
     const database=db();
     const {data:report}=await database.from("reports")
-      .select("id,title,creator_id,area_id,categories(name,category_groups(name))")
+      .select("id,title,creator_id,area_id,categories(name,category_groups(id,name))")
       .eq("id",reportId).is("deleted_at",null).maybeSingle();
     if(!report)return NextResponse.json({message:"گزارش پیدا نشد."},{status:404});
 
@@ -53,7 +53,8 @@ export async function POST(request:Request){
     const areaAllowed=areaRole&&ctx.areaIds.includes(report.area_id);
     const category:any=Array.isArray((report as any).categories)?(report as any).categories[0]:(report as any).categories;
     const group:any=Array.isArray(category?.category_groups)?category.category_groups[0]:category?.category_groups;
-    const sectionAllowed=!!group?.name&&ctx.responsibleGroupIds.length>0;
+    const groupId=String(group?.id||"");
+    const sectionAllowed=!!groupId&&ctx.responsibleGroupIds.includes(groupId);
     if(report.creator_id!==ctx.user.id&&!privileged&&!areaAllowed&&!sectionAllowed)
       return NextResponse.json({message:"دسترسی به مستندات این گزارش ندارید."},{status:403});
 
