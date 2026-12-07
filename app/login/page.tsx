@@ -33,6 +33,21 @@ export default function LoginPage() {
 
   return (
     <main className="auth">
+      <style>{`
+        .auth {
+          background-image: url("/images/login-background-desktop.webp") !important;
+          background-position: center 56% !important;
+          background-size: cover !important;
+          background-repeat: no-repeat !important;
+        }
+        @media (max-width: 600px) {
+          .auth {
+            background-image: url("/images/login-background-mobile.webp") !important;
+            background-position: center center !important;
+            background-size: cover !important;
+          }
+        }
+      `}</style>
       <div className="auth-brand">
         <div className="auth-brand-mark" aria-hidden="true">
           <svg viewBox="0 0 120 120" fill="none">
@@ -95,7 +110,6 @@ export default function LoginPage() {
           {loading ? "در حال احراز هویت…" : "ورود امن به سامانه"}
         </button>
       </form>
-      <p className="auth-image-credit">تصاویر آبشارهای شوشتر: Iman Yari و Alireza-Obohat · CC BY-SA 4.0 · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">مجوز تصویر</a></p>
     </main>
   );
 }
