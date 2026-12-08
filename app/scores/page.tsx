@@ -1,6 +1,8 @@
 "use client";
 import AppShell from "@/app/components/AppShell";
+import Link from "next/link";
 import {useEffect,useMemo,useState} from "react";
+import {useParams} from "next/navigation";
 
 export default function ScoresPage(){
  const [data,setData]=useState<any>({missions:[],areas:[],scores:[]});
@@ -25,7 +27,7 @@ export default function ScoresPage(){
  const totalQuotaFor=(missionId:string)=>data.areas.reduce((sum:number,a:any)=>sum+quotaFor(missionId,a.id),0);
  const visibleGroups=groups.filter(g=>isLeader||(me?.responsible_group_ids??[]).includes(g.id));
  const scoreMap=useMemo(()=>new Map((data.scores??[]).map((s:any)=>[s.mission_id+"_"+s.area_id,s])),[data.scores]);
- const selectedMission=data.missions.find((m:any)=>m.id===selectedId);
+ const selectedMission=data.missions.find((m:any)=>m.id===(routeMissionId||selectedId));
  const pct=(a:number,t:number)=>t>0?Math.min(100,Math.max(0,Math.round(a/t*100))):0;
  const isClosed=(m:any)=>m.is_active===false||Boolean(m.deadline_at&&new Date(m.deadline_at).getTime()<=Date.now());
  const dateLabel=(v:string)=>v?new Date(v).toLocaleString("fa-IR",{dateStyle:"short",timeStyle:"short"}):"بدون مهلت";
@@ -135,7 +137,7 @@ export default function ScoresPage(){
  return <AppShell><main className="shell unified-page scores-page">
   <div className="topbar"><div><span className="eyebrow">ارزیابی عملکرد بخش‌ها و حوزه‌ها</span><h1>ماموریت‌ها</h1><p>{role==="battalion_commander"?"حوزه‌های گردان شما نمایش داده شده‌اند؛ برای هر بخش و مأموریت نمره ثبت کنید.":"برای هر مأموریت، سهمیه یکسانی برای هر گردان تعیین کنید؛ سامانه آن را میان حوزه‌های همان گردان تقسیم می‌کند."}</p></div><span className="header-live">● پایش عملکرد</span></div>
   {error&&<div className="error" role="alert">{error}</div>}{notice&&<div className="notice" role="status">{notice}</div>}
-  {canCreate&&<form className="panel score-form" onSubmit={createMission}>
+  {!routeMissionId&&canCreate&&<form className="panel score-form" onSubmit={createMission}>
    <div className="panel-title"><div><span className="panel-eyebrow">NEW MISSION</span><h2>تعریف مأموریت جدید</h2></div></div>
    <div className="score-form-grid">
     <label>بخش<select required value={missionForm.group_id} onChange={e=>setMissionForm({...missionForm,group_id:e.target.value})}><option value="">انتخاب بخش</option>{visibleGroups.map(g=><option key={g.id} value={g.id}>{g.name}</option>)}</select></label>
@@ -161,26 +163,36 @@ export default function ScoresPage(){
    </div>
    <button className="button neon-button" disabled={saving==="edit"}>{saving==="edit"?"در حال ذخیره…":"ذخیره ویرایش مأموریت و سهمیه‌ها"}</button>
   </form>}
-  <section className="panel score-results">
-   <div className="panel-title"><div><span className="panel-eyebrow">MISSION CENTER</span><h2>فهرست کلی مأموریت‌ها</h2></div><span className="score-count">{data.missions.length} مأموریت</span></div>
+  {!routeMissionId&&<section className="panel score-results">
+   <div className="panel-title"><div><span className="panel-eyebrow">MISSION CENTER</span><h2>فهرست مأموریت‌ها</h2></div><span className="score-count">{data.missions.length.toLocaleString("fa-IR")} مأموریت</span></div>
    {loading?<div className="empty-state">در حال دریافت اطلاعات…</div>:data.missions.length===0?<div className="empty-state">هنوز مأموریتی ثبت نشده است.</div>:
     <div className="mission-list">{data.missions.map((m:any)=>{
-     const scores=data.scores.filter((s:any)=>s.mission_id===m.id),total=scores.reduce((n:number,s:any)=>n+Number(s.actual_value||0),0),overall=pct(total,totalQuotaFor(m.id)),closed=isClosed(m);
-     return <article className={"mission-tile "+(selectedId===m.id?"selected":"")} key={m.id}>
-      <button type="button" className="mission-tile-main" onClick={()=>setSelectedId(selectedId===m.id?"":m.id)}>
-       <div className="mission-tile-title"><span className="panel-eyebrow">{m.category_groups?.name||"بخش"}</span><h3>{m.title}</h3><p>{m.description||"بدون توضیحات"}</p></div>
-       <div className="mission-tile-meta"><strong>{overall.toLocaleString("fa-IR")}٪</strong><span className={closed?"deadline-closed":"deadline-open"}>{closed?"مهلت تمام شده":"در حال ثبت"}</span><small>مهلت: {dateLabel(m.deadline_at)}</small></div>
-       <span className="mission-chevron">{selectedId===m.id?"−":"+"}</span>
-      </button>
-      <div className="score-progress"><span style={{width:Math.min(overall,100)+"%"}}/></div>
-      <div className="mission-export-actions"><button type="button" className="button neon-button mission-export-button" onClick={()=>exportMissionPdf(m)}>خروجی PDF</button><button type="button" className="button mission-export-button mission-poster-button" onClick={()=>exportMissionPoster(m)}>دریافت پوستر</button></div>
-      {canEditMission(m)&&<button type="button" className="button mission-export-button" onClick={()=>startEditMission(m)}>ویرایش مأموریت و سهمیه</button>}
-      {m.is_active!==false&&canEditMission(m)&&<button type="button" className="button mission-export-button" disabled={saving==="close"} onClick={()=>closeMission(m)}>{saving==="close"?"در حال پایان…":"پایان مأموریت"}</button>}\n      {canDelete&&<button type="button" className="mission-delete" disabled={saving==="delete"} onClick={()=>deleteMission(m)}>حذف مأموریت</button>}
+     const closed=isClosed(m);
+     return <article className="mission-tile mission-compact" key={m.id}>
+      <div className="mission-tile-main">
+       <div className="mission-tile-title"><h3>{m.title}</h3></div>
+       <Link className="button neon-button mission-enter-button" href={"/session/"+m.id}>ورود به مأموریت ←</Link>
+      </div>
+      <details className="mission-management-menu">
+       <summary>مدیریت مأموریت</summary>
+       <div className="mission-management-actions">
+        {canEditMission(m)&&<button type="button" className="button mission-export-button" onClick={()=>startEditMission(m)}>ویرایش مأموریت و سهمیه</button>}
+        {m.is_active!==false&&canEditMission(m)&&<button type="button" className="button mission-export-button" disabled={saving==="close"} onClick={()=>closeMission(m)}>{saving==="close"?"در حال پایان…":"پایان مأموریت"}</button>}
+        {canDelete&&<button type="button" className="mission-delete" disabled={saving==="delete"} onClick={()=>deleteMission(m)}>حذف مأموریت</button>}
+       </div>
+      </details>
      </article>;
     })}</div>}
-  </section>
+  </section>}
+  {routeMissionId&&!loading&&!selectedMission&&<section className="panel score-results"><div className="empty-state">این مأموریت پیدا نشد یا دسترسی به آن ندارید.</div><Link className="button mission-export-button" href="/session">بازگشت به فهرست مأموریت‌ها</Link></section>}
   {selectedMission&&<section className="panel score-results mission-detail">
    <div className="panel-title"><div><span className="panel-eyebrow">MISSION DETAILS</span><h2>{selectedMission.title}</h2><p>{selectedMission.category_groups?.name} · سهمیه حوزه‌ها در مجموع: {totalQuotaFor(selectedMission.id).toLocaleString("fa-IR")} {selectedMission.unit}</p></div><span className={isClosed(selectedMission)?"deadline-closed":"deadline-open"}>{isClosed(selectedMission)?"بسته شده":"فعال"}</span></div>
+   <div className="mission-description-panel"><h3>توضیحات مأموریت</h3><p>{selectedMission.description||"برای این مأموریت توضیحی ثبت نشده است."}</p>{selectedMission.deadline_at&&<small>مهلت ثبت نمره: {dateLabel(selectedMission.deadline_at)}</small>}</div>
+   <div className="mission-detail-actions">
+    {canEditMission(selectedMission)&&<button type="button" className="button mission-export-button" onClick={()=>startEditMission(selectedMission)}>ویرایش مأموریت و سهمیه</button>}
+    {selectedMission.is_active!==false&&canEditMission(selectedMission)&&<button type="button" className="button mission-export-button" disabled={saving==="close"} onClick={()=>closeMission(selectedMission)}>پایان مأموریت</button>}
+    {canDelete&&<button type="button" className="mission-delete" disabled={saving==="delete"} onClick={()=>deleteMission(selectedMission)}>حذف مأموریت</button>}
+   </div>
    <div className="mission-detail-grid">{data.areas.map((area:any)=>{
     const score:any=scoreMap.get(selectedMission.id+"_"+area.id),actual=Number(score?.actual_value??0),areaQuota=quotaFor(selectedMission.id,area.id),percent=pct(actual,areaQuota);
     return <div className="area-score" key={area.id}><b>{area.name}</b><span>{actual.toLocaleString("fa-IR")} از {areaQuota.toLocaleString("fa-IR")} {selectedMission.unit}</span><strong>{percent.toLocaleString("fa-IR")}٪</strong><div className="score-progress"><span style={{width:Math.min(percent,100)+"%"}}/></div><small>{score?"ثبت شده":"هنوز ثبت نشده"}</small>{canEnter&&(isLeader||!isClosed(selectedMission))&&<button type="button" className="button mission-export-button" onClick={()=>{setEntry({mission_id:selectedMission.id,area_id:area.id,actual_value:score?String(score.actual_value):"",notes:score?.notes??""});document.querySelector(".score-entry-form")?.scrollIntoView({behavior:"smooth",block:"center"});}}> {score?"ویرایش نمره":"ثبت نمره"} </button>}</div>;
@@ -196,5 +208,6 @@ export default function ScoresPage(){
    </form>}
    {isClosed(selectedMission)&&!isLeader&&<p className="score-closed-note">مهلت این مأموریت به پایان رسیده و ثبت نمره حوزه‌ها قفل شده است.</p>}
   </section>}
+  {routeMissionId&&<div className="mission-back-link"><Link className="button mission-export-button" href="/session">← بازگشت به فهرست مأموریت‌ها</Link></div>}
  </main></AppShell>;
 }
