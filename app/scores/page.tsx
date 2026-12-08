@@ -2,7 +2,7 @@
 import AppShell from "@/app/components/AppShell";
 import Link from "next/link";
 import {useEffect,useMemo,useState} from "react";
-import {useParams} from "next/navigation";
+import {useParams,useRouter} from "next/navigation";
 
 export default function ScoresPage(){
  const [data,setData]=useState<any>({missions:[],areas:[],scores:[]});
@@ -27,7 +27,7 @@ export default function ScoresPage(){
  const totalQuotaFor=(missionId:string)=>data.areas.reduce((sum:number,a:any)=>sum+quotaFor(missionId,a.id),0);
  const visibleGroups=groups.filter(g=>isLeader||(me?.responsible_group_ids??[]).includes(g.id));
  const scoreMap=useMemo(()=>new Map((data.scores??[]).map((s:any)=>[s.mission_id+"_"+s.area_id,s])),[data.scores]);
- const selectedMission=data.missions.find((m:any)=>m.id===(routeMissionId||selectedId));
+ const selectedMission=routeMissionId?data.missions.find((m:any)=>m.id===routeMissionId):null;
  const pct=(a:number,t:number)=>t>0?Math.min(100,Math.max(0,Math.round(a/t*100))):0;
  const isClosed=(m:any)=>m.is_active===false||Boolean(m.deadline_at&&new Date(m.deadline_at).getTime()<=Date.now());
  const dateLabel=(v:string)=>v?new Date(v).toLocaleString("fa-IR",{dateStyle:"short",timeStyle:"short"}):"بدون مهلت";
@@ -87,7 +87,7 @@ export default function ScoresPage(){
    const r=await fetch("/api/missions",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...missionForm,deadline_at:deadline,brothers_target:Number(missionForm.brothers_target),sisters_target:Number(role==="battalion_commander"?missionForm.brothers_target:missionForm.sisters_target),target_value:Number(missionForm.brothers_target)})});
    const d=await r.json();if(!r.ok)throw new Error(d.message||"ثبت مأموریت ناموفق بود.");
    setMissionForm(x=>({...x,title:"",description:"",brothers_target:"",sisters_target:"",deadline_at:""}));setNotice("مأموریت ثبت شد.");await load();
-   if(d.id)setSelectedId(d.id);
+   if(d.id)router.push("/session/"+d.id);
   }catch(e:any){setError(e.message||"خطا در ثبت مأموریت.");}finally{setSaving("");}
  }
  function startEditMission(m:any){
