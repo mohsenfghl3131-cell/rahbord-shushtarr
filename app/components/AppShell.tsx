@@ -215,13 +215,14 @@ export default function AppShell({ children }: Props) {
       )}
 
       <aside className={"sidebar" + (mobileOpen ? " open" : "")} aria-label="ناوبری سامانه">
-        <div className="brand">
-          <div className="brand-mark">ر</div>
-          <div className="brand-copy">
-            <b>راهبرد شوشتر</b>
-            <small>مرکز عملیات و پایش</small>
-          </div>
-          <span className="brand-status" />
+        <div className="brand" style={{ justifyContent: "center", position: "relative", minHeight: 150, padding: "8px 4px 16px" }}>
+          <img
+            src="/rahbord-sidebar-logo.webp"
+            alt="سامانه راهبرد شوشتر"
+            width={144}
+            height={144}
+            style={{ width: 144, height: 144, maxWidth: "100%", objectFit: "contain", display: "block" }}
+          />
           <button type="button" className="sidebar-mobile-back" onClick={closeMobile} aria-label="بستن پنل و بازگشت" title="بازگشت به صفحه">→ <span>بازگشت</span></button>
         </div>
 
