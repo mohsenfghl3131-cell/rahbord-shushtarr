@@ -17,6 +17,7 @@ type NavItem = {
 const nav: readonly NavItem[] = [
   { label: "داشبورد", href: "/dashboard", icon: "⌂", roles: [] },
   { label: "ثبت گزارش", href: "/reports/new", icon: "＋", roles: [] },
+  { label: "گزارش ستاد", href: "/staff-reports", icon: "▣", roles: ["deputy", "battalion_commander", "section_manager"] },
   { label: "گزارش‌های من", href: "/reports/mine", icon: "▤", roles: [] },
   { label: "همه گزارش‌ها", href: "/reports", icon: "☷", roles: ["main_admin", "deputy", "battalion_commander", "area_manager"] },
   { label: "ارسال نامه", href: "/messages", icon: "✉", roles: [] },
@@ -49,6 +50,7 @@ const roles: Record<string, string> = {
 const pageTitles: Record<string, string> = {
   "/dashboard": "سامانه راهبرد شوشتر",
   "/reports/new": "ثبت گزارش جدید",
+  "/staff-reports": "گزارش ستاد",
   "/reports/mine": "گزارش‌های من",
   "/reports": "همه گزارش‌ها",
   "/messages": "ارسال نامه و صندوق نامه‌ها",
@@ -197,7 +199,7 @@ export default function AppShell({ children }: Props) {
     });
 
   const workspace = visible.filter((item) =>
-    ["/dashboard", "/reports/new", "/reports/mine", "/reports"].includes(item.href)
+    ["/dashboard", "/reports/new", "/staff-reports", "/reports/mine", "/reports"].includes(item.href)
   );
   const management = visible.filter((item) =>
     ["/messages", "/session", "/performance", "/users", "/forces", "/organization", "/areas", "/bases", "/categories", "/files", "/analytics", "/audit", "/daily-message", "/telegram", "/settings"].includes(item.href)
