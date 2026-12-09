@@ -5,6 +5,9 @@ import {useEffect,useMemo,useState} from "react";
 import {useParams,useRouter} from "next/navigation";
 
 export default function ScoresPage(){
+ const params=useParams<{id:string}>();
+ const router=useRouter();
+ const routeMissionId=typeof params?.id==="string"?params.id:"";
  const [data,setData]=useState<any>({missions:[],areas:[],scores:[]});
  const [groups,setGroups]=useState<any[]>([]),[me,setMe]=useState<any>(null),[loading,setLoading]=useState(true);
  const [error,setError]=useState(""),[notice,setNotice]=useState(""),[saving,setSaving]=useState(""),[selectedId,setSelectedId]=useState("");
