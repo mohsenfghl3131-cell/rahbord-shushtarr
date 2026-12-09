@@ -33,14 +33,35 @@ export async function POST(request:Request){
     const threadId=Number(settings.topic_map?.[String(group?.name||"")]);
     if(!threadId)return NextResponse.json({message:"تاپیک تلگرام برای این دسته‌بندی تنظیم نشده است."},{status:409});
 
-    const telegramForm=new FormData();
-    telegramForm.append("chat_id",String(settings.chat_id));
-    telegramForm.append("message_thread_id",String(threadId));
-    telegramForm.append("caption","📎 مستند گزارش ستاد: "+String(report.title||"گزارش")+"\n🏢 محل ثبت: ستاد\n📂 بخش: "+String(group?.name||"")+"\nسامانه راهبرد شوشتر");
-    telegramForm.append("document",new Blob([await file.arrayBuffer()],{type:file.type}),file.name||"document");
-    const response=await fetch("https://api.telegram.org/bot"+token+"/sendDocument",{method:"POST",body:telegramForm});
-    const result=await response.json().catch(()=>({}));
-    if(!response.ok||!result.ok)return NextResponse.json({message:"ارسال مستند به تلگرام ناموفق بود؛ دوباره تلاش کنید."},{status:502});
+    const caption="📎 مستند گزارش ستاد: "+String(report.title||"گزارش")+"\n🏢 محل ثبت: ستاد\n📂 بخش: "+String(group?.name||"")+"\nسامانه راهبرد شوشتر";
+    const bytes=await file.arrayBuffer();
+    const isImage=file.type.startsWith("image/");
+    let response:Response;
+    let result:any={};
+    // ارسال تصویر به‌صورت عکس برای نمایش پیش‌نمایش؛ در صورت محدودیت تلگرام،
+    // ارسال مجدد به‌صورت سند انجام می‌شود تا فایل از دست نرود.
+    if(isImage&&file.size<=10*1024*1024){
+      const photoForm=new FormData();
+      photoForm.append("chat_id",String(settings.chat_id));
+      photoForm.append("message_thread_id",String(threadId));
+      photoForm.append("caption",caption);
+      photoForm.append("photo",new Blob([bytes],{type:file.type}),file.name||"image");
+      response=await fetch("https://api.telegram.org/bot"+token+"/sendPhoto",{method:"POST",body:photoForm});
+      result=await response.json().catch(()=>({}));
+    }
+    if(!isImage||!response!.ok||!result.ok){
+      const documentForm=new FormData();
+      documentForm.append("chat_id",String(settings.chat_id));
+      documentForm.append("message_thread_id",String(threadId));
+      documentForm.append("caption",caption);
+      documentForm.append("document",new Blob([bytes],{type:file.type||"application/octet-stream"}),file.name||"document");
+      response=await fetch("https://api.telegram.org/bot"+token+"/sendDocument",{method:"POST",body:documentForm});
+      result=await response.json().catch(()=>({}));
+    }
+    if(!response!.ok||!result.ok){
+      console.error("staff report Telegram file upload failed",result);
+      return NextResponse.json({message:"تلگرام فایل را نپذیرفت: "+String(result.description||"خطای نامشخص")},{status:502});
+    }
     await database.from("audit_logs").insert({user_id:ctx.user.id,action:"staff_report.document.telegram_sent",entity_type:"staff_report",entity_id:reportId,metadata:{original_name:file.name,mime_type:file.type,size_bytes:file.size,telegram_message_id:result.result?.message_id}});
     return NextResponse.json({ok:true,sent_to_telegram:true,stored_on_site:false},{status:201});
   }catch(error){
