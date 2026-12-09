@@ -82,3 +82,20 @@ export async function POST(request:Request){
   }catch{telegramReason="telegram_send_failed";}
   return NextResponse.json({id:data.id,telegram_sent:telegramSent,telegram_reason:telegramReason},{status:201});
 }
+
+
+export async function DELETE(request:Request){
+  const ctx=await getCurrentContext();
+  if(!ctx)return NextResponse.json({message:"احراز هویت لازم است."},{status:401});
+  if(!allowedRoles.includes(ctx.profile.role))return NextResponse.json({message:"دسترسی به گزارش ستاد مجاز نیست."},{status:403});
+  let reportId="";
+  try{const input=await request.json();reportId=String(input.id??"");}catch{}
+  if(!reportId)return NextResponse.json({message:"شناسه گزارش الزامی است."},{status:400});
+  const database=db();
+  const {data:report,error:readError}=await database.from("staff_reports").select("id,title").eq("id",reportId).eq("creator_id",ctx.user.id).is("deleted_at",null).maybeSingle();
+  if(readError||!report)return NextResponse.json({message:"گزارش پیدا نشد یا اجازه حذف آن را ندارید."},{status:404});
+  const {error}=await database.from("staff_reports").update({deleted_at:new Date().toISOString()}).eq("id",reportId).eq("creator_id",ctx.user.id).is("deleted_at",null);
+  if(error)return NextResponse.json({message:"حذف گزارش انجام نشد."},{status:500});
+  await database.from("audit_logs").insert({user_id:ctx.user.id,action:"staff_report.delete",entity_type:"staff_report",entity_id:reportId,metadata:{title:report.title}});
+  return NextResponse.json({ok:true,deleted:true});
+}
