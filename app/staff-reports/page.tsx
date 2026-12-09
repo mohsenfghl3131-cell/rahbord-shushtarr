@@ -16,7 +16,7 @@ export default function StaffReports(){
   const [reports,setReports]=useState<any[]>([]);
   const [error,setError]=useState("");
   const [notice,setNotice]=useState("");
-  const [loading,setLoading]=useState(false);
+  const [loading,setLoading]=useState(false);\n  const [deleting,setDeleting]=useState("");
   const filtered=useMemo(()=>categories.filter(c=>c.group_id===group&&c.is_active),[categories,group]);
 
   async function load(){
@@ -29,6 +29,19 @@ export default function StaffReports(){
   }
   useEffect(()=>{load().catch(e=>setError(e.message||"خطا در دریافت اطلاعات."));},[]);
   useEffect(()=>{if(!filtered.some(c=>c.id===category))setCategory(filtered[0]?.id??"");},[filtered,category]);
+
+  async function deleteReport(id:string){
+    if(!window.confirm("این گزارش از فهرست گزارش‌های ستاد شما حذف شود؟"))return;
+    setError("");setNotice("");setDeleting(id);
+    try{
+      const response=await fetch("/api/staff-reports",{method:"DELETE",headers:{"Content-Type":"application/json"},body:JSON.stringify({id})});
+      const data=await response.json();
+      if(!response.ok)throw new Error(data.message||"حذف گزارش انجام نشد.");
+      setReports(old=>old.filter(r=>r.id!==id));
+      setNotice("گزارش از فهرست گزارش‌های شما حذف شد.");
+    }catch(e:any){setError(e.message||"حذف گزارش انجام نشد.");}
+    finally{setDeleting("");}
+  }
 
   async function submit(e:FormEvent){
     e.preventDefault();setError("");setNotice("");
@@ -66,8 +79,8 @@ export default function StaffReports(){
       {files.length>0&&<div className="selected-files">{files.map((f,i)=><div key={i}>{f.name} <span>{(f.size/1024/1024).toFixed(1)} MB</span></div>)}</div>}
       <button className="button neon-button" disabled={loading||!category}>{loading?"در حال ثبت و ارسال…":"ارسال گزارش ستاد"}</button>
     </form>
-    <section className="panel" style={{marginTop:22}}><h2>سوابق گزارش‌های ستاد من</h2>
-      {reports.length===0?<p>هنوز گزارشی ثبت نکرده‌اید.</p>:<div className="report-table">{reports.map(r=><article className="report-card" key={r.id}><div><h3>{r.title}</h3><p>{(r.body||"").slice(0,220)}{(r.body||"").length>220?"…":""}</p><small>ستاد · {r.categories?.category_groups?.name??"—"} · {r.categories?.name??"—"} · {new Date(r.created_at).toLocaleDateString("fa-IR")}</small></div><span className={"status "+r.status}>{r.status==="approved"?"تأیید شده":r.status==="rejected"?"رد شده":"در انتظار بررسی"}</span></article>)}</div>}
+    <section className="panel" style={{marginTop:22}}><h2>مشاهده گزارش‌های من</h2><p>فهرست گزارش‌هایی که با حساب کاربری شما در بخش ستاد ثبت شده‌اند.</p>
+      {reports.length===0?<p>هنوز گزارشی ثبت نکرده‌اید.</p>:<div className="report-table">{reports.map(r=><article className="report-card" key={r.id}><div><h3>{r.title}</h3><p>{(r.body||"").slice(0,220)}{(r.body||"").length>220?"…":""}</p><small>ستاد · {r.categories?.category_groups?.name??"—"} · {r.categories?.name??"—"} · {new Date(r.created_at).toLocaleDateString("fa-IR")}</small></div><div className="report-actions"><span className={"status "+r.status}>{r.status==="approved"?"تأیید شده":r.status==="rejected"?"رد شده":"در انتظار بررسی"}</span><button type="button" className="button danger-button" disabled={deleting===r.id} onClick={()=>deleteReport(r.id)}>{deleting===r.id?"در حال حذف…":"حذف گزارش"}</button></div></article>)}</div>}
     </section>
   </main></AppShell>;
 }
