@@ -16,7 +16,8 @@ export default function StaffReports(){
   const [reports,setReports]=useState<any[]>([]);
   const [error,setError]=useState("");
   const [notice,setNotice]=useState("");
-  const [loading,setLoading]=useState(false);\n  const [deleting,setDeleting]=useState("");
+  const [loading,setLoading]=useState(false);
+  const [deleting,setDeleting]=useState("");
   const filtered=useMemo(()=>categories.filter(c=>c.group_id===group&&c.is_active),[categories,group]);
 
   async function load(){
