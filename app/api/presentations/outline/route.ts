@@ -1,8 +1,6 @@
 import { NextResponse } from "next/server";
 import { getCurrentContext } from "@/lib/auth";
 
-export const runtime = "edge";
-
 export async function POST(request: Request) {
   const ctx = await getCurrentContext();
   if (!ctx) return NextResponse.json({ message: "برای استفاده از این بخش ابتدا وارد سامانه شوید." }, { status: 401 });
