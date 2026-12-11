@@ -31,7 +31,6 @@ const nav: readonly NavItem[] = [
   { label: "پایگاه‌ها", href: "/bases", icon: "⌂", roles: ["main_admin", "deputy", "battalion_commander", "area_manager", "area_force"] },
   { label: "دسته‌بندی‌ها", href: "/categories", icon: "▦", roles: ["main_admin", "deputy", "battalion_commander"] },
   { label: "فایل‌ها", href: "/files", icon: "▣", roles: [] },
-  { label: "ساخت پاورپوینت هوشمند", href: "/presentations", icon: "▧", roles: [] },
   { label: "گزارش ماهانه و تحلیلی", href: "/analytics", icon: "⌁", roles: ["main_admin", "deputy", "battalion_commander", "area_manager"] },
   { label: "لاگ‌ها", href: "/audit", icon: "◷", roles: ["main_admin", "deputy", "battalion_commander"] },
   { label: "مدیریت پیام روز", href: "/daily-message", icon: "✦", roles: ["main_admin", "deputy", "battalion_commander"] },
@@ -66,7 +65,6 @@ const pageTitles: Record<string, string> = {
   "/bases": "پایگاه‌ها و چارت حوزه‌ها",
   "/categories": "دسته‌بندی‌ها",
   "/files": "فایل‌ها",
-  "/presentations": "ساخت پاورپوینت هوشمند",
   "/analytics": "گزارش عملکرد ماهانه و تحلیلی",
   "/audit": "لاگ‌های سامانه",
   "/settings": "تنظیمات",
@@ -204,7 +202,7 @@ export default function AppShell({ children }: Props) {
     ["/dashboard", "/reports/new", "/staff-reports", "/reports/mine", "/reports"].includes(item.href)
   );
   const management = visible.filter((item) =>
-    ["/messages", "/session", "/performance", "/users", "/forces", "/organization", "/areas", "/bases", "/categories", "/files", "/presentations", "/analytics", "/audit", "/daily-message", "/telegram", "/settings"].includes(item.href)
+    ["/messages", "/session", "/performance", "/users", "/forces", "/organization", "/areas", "/bases", "/categories", "/files", "/analytics", "/audit", "/daily-message", "/telegram", "/settings"].includes(item.href)
   );
 
   return (
