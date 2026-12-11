@@ -76,8 +76,7 @@ export default function PresentationStudio() {
       pptx.subject = topic;
       pptx.title = deckTitle || topic;
       pptx.company = "سامانه راهبرد شوشتر";
-      pptx.lang = "fa-IR";
-      pptx.theme = { headFontFace: "Tahoma", bodyFontFace: "Tahoma", lang: "fa-IR" };
+      pptx.theme = { headFontFace: "Tahoma", bodyFontFace: "Tahoma" };
       const t = themes[theme];
       const W = 13.333, H = 7.5;
       const addBase = (slide: any, n: number) => {
@@ -89,9 +88,9 @@ export default function PresentationStudio() {
       const cover = pptx.addSlide();
       cover.background = { color: t.bg };
       cover.addShape(pptx.ShapeType.rect, { x: 0.45, y: 0.55, w: 0.12, h: 6.2, line: { color: t.accent, transparency: 100 }, fill: { color: t.accent } });
-      cover.addText(deckTitle || topic, { x: 1.05, y: 2.05, w: 10.9, h: 1.45, fontFace: "Tahoma", fontSize: 29, bold: true, color: t.text, align: "right", valign: "mid", rtlMode: true, breakLine: false, margin: 0.08, fit: "shrink" });
+      cover.addText(deckTitle || topic, { x: 1.05, y: 2.05, w: 10.9, h: 1.45, fontFace: "Tahoma", fontSize: 29, bold: true, color: t.text, align: "right", valign: "middle", rtlMode: true, breakLine: false, margin: 0.08, fit: "shrink" });
       cover.addText("ارائه تهیه‌شده با ابزار هوشمند سامانه راهبرد", { x: 1.1, y: 3.75, w: 10.7, h: 0.45, fontFace: "Tahoma", fontSize: 13, color: t.accent, align: "right", rtlMode: true, margin: 0 });
-      if (images[0]) cover.addImage({ data: images[0].dataUrl, x: 9.7, y: 4.65, w: 2.6, h: 1.45, sizing: "contain" });
+      if (images[0]) cover.addImage({ data: images[0].dataUrl, x: 9.7, y: 4.65, w: 2.6, h: 1.45 });
       slides.forEach((item, i) => {
         const slide = pptx.addSlide(); addBase(slide, i + 2);
         slide.addText(item.title, { x: 0.75, y: 0.55, w: 11.8, h: 0.75, fontFace: "Tahoma", fontSize: 23, bold: true, color: t.accent, align: "right", rtlMode: true, margin: 0.03, fit: "shrink" });
