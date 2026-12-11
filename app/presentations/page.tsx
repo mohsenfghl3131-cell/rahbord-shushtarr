@@ -98,8 +98,8 @@ export default function PresentationStudio() {
         const hasImage = Boolean(image);
         const textW = hasImage ? 6.8 : 11.8;
         const bulletRuns = item.bullets.map((b: string) => ({ text: b, options: { bullet: { indent: 15 }, hanging: 4, breakLine: true } }));
-        slide.addText(bulletRuns, { x: 0.85, y: 1.65, w: textW, h: 4.95, fontFace: "Tahoma", fontSize: 17, color: t.text, align: "right", valign: "mid", rtlMode: true, paraSpaceAfterPt: 18, breakLine: false, margin: 0.1, fit: "shrink" });
-        if (image) slide.addImage({ data: image.dataUrl, x: 8.15, y: 1.8, w: 4.25, h: 4.55, sizing: "contain" });
+        slide.addText(bulletRuns, { x: 0.85, y: 1.65, w: textW, h: 4.95, fontFace: "Tahoma", fontSize: 17, color: t.text, align: "right", valign: "middle", rtlMode: true, paraSpaceAfterPt: 18, breakLine: false, margin: 0.1, fit: "shrink" });
+        if (image) slide.addImage({ data: image.dataUrl, sizing: { type: "contain", x: 8.15, y: 1.8, w: 4.25, h: 4.55 } });
         if (item.notes) slide.addNotes(item.notes);
       });
       await pptx.writeFile({ fileName: (deckTitle || topic).replace(/[\\/:*?"<>|]/g, "-") + ".pptx" });
