@@ -6,8 +6,9 @@ export async function POST(request: Request) {
   if (!ctx) return NextResponse.json({ message: "برای استفاده از این بخش ابتدا وارد سامانه شوید." }, { status: 401 });
   if (!ctx.profile?.is_active) return NextResponse.json({ message: "دسترسی حساب کاربری فعال نیست." }, { status: 403 });
 
-  const apiKey = process.env.OPENAI_API_KEY;
-  if (!apiKey) return NextResponse.json({ message: "اتصال هوش مصنوعی هنوز پیکربندی نشده است. مدیر سامانه باید کلید OPENAI_API_KEY را در تنظیمات Secrets پروژه Cloudflare ثبت کند." }, { status: 503 });
+  // Gemini API free tier. Keep the key only in the Worker runtime secret.
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) return NextResponse.json({ message: "اتصال رایگان هوش مصنوعی هنوز پیکربندی نشده است. مدیر سامانه باید کلید GEMINI_API_KEY را در Secrets سرویس Worker ثبت کند." }, { status: 503 });
 
   try {
     const body = await request.json() as { topic?: string; brief?: string; images?: string[] };
@@ -19,7 +20,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ message: "یکی از تصاویر معتبر نیست یا حجم آن بیش از حد مجاز است." }, { status: 400 });
     }
 
-    const content: any[] = [{ type: "input_text", text: [
+    const prompt = [
       "برای موضوع زیر یک طرح پاورپوینت فارسی و حرفه‌ای بساز.",
       "خروجی فقط JSON معتبر با کلیدهای title, theme, slides باشد.",
       "theme یکی از formal یا cinematic یا modern باشد و متناسب با موضوع انتخاب شود.",
@@ -30,24 +31,35 @@ export async function POST(request: Request) {
       "متن‌ها فارسی روان، مناسب ارائه شفاهی، بدون تکرار و با تیترهای معنادار باشند.",
       "موضوع: " + topic,
       "توضیحات تکمیلی: " + (brief || "ارائه عمومی و حرفه‌ای")
-    ].join("\n") }];
-    for (const image of images) content.push({ type: "input_image", image_url: image, detail: "high" });
+    ].join("\n");
 
-    const aiResponse = await fetch("https://api.openai.com/v1/responses", {
+    const parts: any[] = [{ text: prompt }];
+    for (const image of images) {
+      const match = image.match(/^data:(image\/(?:png|jpeg|jpg|webp));base64,(.+)$/);
+      if (match) parts.push({ inlineData: { mimeType: match[1] === "image/jpg" ? "image/jpeg" : match[1], data: match[2] } });
+    }
+
+    const aiResponse = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent", {
       method: "POST",
-      headers: { Authorization: "Bearer " + apiKey, "Content-Type": "application/json" },
+      headers: { "x-goog-api-key": apiKey, "Content-Type": "application/json" },
       body: JSON.stringify({
-        model: process.env.OPENAI_MODEL || "gpt-4.1-mini",
-        input: [{ role: "user", content }],
-        text: { format: { type: "json_object" } },
-        max_output_tokens: 3500
+        contents: [{ role: "user", parts }],
+        generationConfig: { responseMimeType: "application/json", maxOutputTokens: 3500, temperature: 0.65 }
       })
     });
     const result: any = await aiResponse.json();
     if (!aiResponse.ok) {
-      return NextResponse.json({ message: aiResponse.status === 401 ? "کلید اتصال هوش مصنوعی معتبر نیست." : "سرویس هوش مصنوعی پاسخ مناسبی نداد. تنظیمات اتصال را بررسی کنید." }, { status: 502 });
+      const status = aiResponse.status;
+      const message = status === 400 || status === 404
+        ? "مدل یا درخواست هوش مصنوعی پذیرفته نشد. تنظیمات مدل را بررسی کنید."
+        : status === 401 || status === 403
+          ? "کلید Gemini معتبر نیست یا دسترسی API فعال نشده است."
+          : status === 429
+            ? "سهمیه رایگان هوش مصنوعی فعلاً تمام شده است. کمی بعد دوباره تلاش کنید."
+            : "سرویس هوش مصنوعی پاسخ مناسبی نداد. بعداً دوباره تلاش کنید.";
+      return NextResponse.json({ message }, { status: status === 429 ? 429 : 502 });
     }
-    const raw = result.output_text || result.output?.flatMap((x: any) => x.content || []).find((x: any) => x.type === "output_text")?.text;
+    const raw = result.candidates?.[0]?.content?.parts?.map((x: any) => x.text || "").join("") || "";
     if (!raw) throw new Error("empty AI response");
     const parsed = JSON.parse(raw);
     const slides = Array.isArray(parsed.slides) ? parsed.slides.slice(0, 12).map((s: any) => ({
