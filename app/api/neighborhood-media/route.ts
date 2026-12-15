@@ -9,7 +9,7 @@ const platforms=["instagram","telegram","whatsapp","eitaa","rubika","bale","apar
 const platformNames:Record<string,string>={instagram:"اینستاگرام",telegram:"تلگرام",whatsapp:"واتساپ",eitaa:"ایتا",rubika:"روبیکا",bale:"بله",aparat:"آپارات",website:"وب‌سایت",other:"سایر"};
 const norm=(s:string)=>String(s||"").normalize("NFKC").replace(/[يى]/g,"ی").replace(/ك/g,"ک").replace(/[\u064B-\u065F\u0670]/g,"").replace(/\s+/g," ").trim();
 function permissions(ctx:any){
- const isShamsa=ctx.profile.role==="section_manager"&&(ctx.responsibleGroups||[]).some((g:any)=>norm(g.name)==="شمسا");
+ const isShamsa=(ctx.responsibleGroups||[]).some((g:any)=>norm(g.name).includes("شمسا"));
  const canManage=elevatedRoles.includes(ctx.profile.role)||isShamsa;
  const canCreate=canManage||areaRoles.includes(ctx.profile.role);
  const canView=canCreate;
