@@ -29,6 +29,7 @@ const nav: readonly NavItem[] = [
   { label: "چارت سازمانی", href: "/organization", icon: "⌘", roles: ["main_admin", "deputy", "battalion_commander"] },
   { label: "حوزه‌ها", href: "/areas", icon: "⌖", roles: ["main_admin", "deputy", "battalion_commander", "area_manager"] },
   { label: "پایگاه‌ها", href: "/bases", icon: "⌂", roles: ["main_admin", "deputy", "battalion_commander", "area_manager", "area_force"] },
+  { label: "رسانه محله", href: "/media-neighborhood", icon: "◎", roles: ["main_admin", "deputy", "battalion_commander", "area_manager", "area_force", "section_manager"] },
   { label: "دسته‌بندی‌ها", href: "/categories", icon: "▦", roles: ["main_admin", "deputy", "battalion_commander"] },
   { label: "فایل‌ها", href: "/files", icon: "▣", roles: [] },
   { label: "گزارش ماهانه و تحلیلی", href: "/analytics", icon: "⌁", roles: ["main_admin", "deputy", "battalion_commander", "area_manager"] },
@@ -63,6 +64,7 @@ const pageTitles: Record<string, string> = {
   "/organization": "چارت سازمانی",
   "/areas": "مدیریت حوزه‌ها",
   "/bases": "پایگاه‌ها و چارت حوزه‌ها",
+  "/media-neighborhood": "رسانه محله",
   "/categories": "دسته‌بندی‌ها",
   "/files": "فایل‌ها",
   "/analytics": "گزارش عملکرد ماهانه و تحلیلی",
@@ -166,7 +168,8 @@ export default function AppShell({ children }: Props) {
   }, [mobileOpen]);
 
   const role = me?.profile?.role;
-  const visible = nav.filter((item) => item.href !== "/battalion-posts" && item.label !== "گزارشات گردان‌های ناحیه" && item.label !== "گزارشات گردان های ناحیه" && (!item.roles.length || (role && item.roles.includes(role)) || (item.href === "/reports" && me?.can_review) || (item.href === "/messages" && me?.can_message) || (item.href === "/session" && (me?.responsible_group_ids?.length > 0)) || (item.href === "/calendar" && (me?.responsible_group_ids?.length > 0))));
+  const isShamsaManager = role === "section_manager" && (me?.responsible_groups ?? []).some((g: any) => String(g.name ?? "").normalize("NFKC").replace(/[يى]/g, "ی").replace(/ك/g, "ک").trim() === "شمسا");
+  const visible = nav.filter((item) => item.href !== "/battalion-posts" && item.label !== "گزارشات گردان‌های ناحیه" && item.label !== "گزارشات گردان های ناحیه" && (item.href === "/media-neighborhood" ? (["main_admin", "deputy", "battalion_commander", "area_manager", "area_force"].includes(role) || isShamsaManager) : (!item.roles.length || (role && item.roles.includes(role)) || (item.href === "/reports" && me?.can_review) || (item.href === "/messages" && me?.can_message) || (item.href === "/session" && (me?.responsible_group_ids?.length > 0)) || (item.href === "/calendar" && (me?.responsible_group_ids?.length > 0)))));
 
   const isActive = (href: string) => {
     if (href === "/dashboard") return pathname === "/dashboard";
@@ -202,7 +205,7 @@ export default function AppShell({ children }: Props) {
     ["/dashboard", "/reports/new", "/staff-reports", "/reports/mine", "/reports"].includes(item.href)
   );
   const management = visible.filter((item) =>
-    ["/messages", "/session", "/performance", "/users", "/forces", "/organization", "/areas", "/bases", "/categories", "/files", "/analytics", "/audit", "/daily-message", "/telegram", "/settings"].includes(item.href)
+    ["/messages", "/session", "/performance", "/users", "/forces", "/organization", "/areas", "/bases", "/categories", "/files", "/media-neighborhood", "/analytics", "/audit", "/daily-message", "/telegram", "/settings"].includes(item.href)
   );
 
   return (
