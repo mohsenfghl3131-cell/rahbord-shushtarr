@@ -81,7 +81,7 @@ export default function AppShell({ children }: Props) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [theme, setTheme] = useState<"light" | "dark">("dark");
-  const [notificationData, setNotificationData] = useState<any>({ unread_count: 0, unread_messages: [], activity: [], active_missions: [], is_leader: false, is_area: false });
+  const [notificationData, setNotificationData] = useState<any>({ unread_count: 0, unread_messages: [], activity: [], active_missions: [], media_update_reminders: [], is_leader: false, is_area: false });
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [quickSearchOpen, setQuickSearchOpen] = useState(false);
   const [quickSearchQuery, setQuickSearchQuery] = useState("");
@@ -341,6 +341,10 @@ export default function AppShell({ children }: Props) {
                   {notificationData.is_leader && <>
                     <div className="notification-section-title">فعالیت مدیران و کاربران</div>
                     {notificationData.activity?.length ? notificationData.activity.map((item: any) => <div className="notification-row" key={item.id}><b>{item.title}</b><span>{item.detail}</span></div>) : <div className="notification-empty">فعالیت تازه‌ای ثبت نشده است</div>}
+                  </>}
+                  {notificationData.is_area && notificationData.media_update_reminders?.length > 0 && <>
+                    <div className="notification-section-title">یادآوری ماهانه به‌روزرسانی اعضای رسانه</div>
+                    {notificationData.media_update_reminders.map((item: any) => <Link className="notification-row" key={item.id} href="/media-neighborhood" onClick={() => setNotificationsOpen(false)}><b>{item.media_name}</b><span>{item.area_name} · تعداد ثبت‌شده: {Number(item.member_count || 0).toLocaleString("fa-IR")} نفر · نیازمند به‌روزرسانی این ماه</span></Link>)}
                   </>}
                   {notificationData.is_area && <>
                     <div className="notification-section-title">مأموریت‌های در حال اجرا</div>
