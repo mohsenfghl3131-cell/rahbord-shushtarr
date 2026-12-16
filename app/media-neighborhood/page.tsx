@@ -15,6 +15,7 @@ export default function NeighborhoodMediaPage(){
  const [editing,setEditing]=useState<string|null>(null);
  const [canCreate,setCanCreate]=useState(false);
  const [canManage,setCanManage]=useState(false);
+ const [canUpdateMembers,setCanUpdateMembers]=useState(false);
  const [loading,setLoading]=useState(true);
  const [saving,setSaving]=useState(false);
  const [error,setError]=useState("");
@@ -30,7 +31,7 @@ export default function NeighborhoodMediaPage(){
    const r=await fetch("/api/neighborhood-media",{cache:"no-store"});
    const d=await r.json();
    if(!r.ok)throw new Error(d.message||"دریافت اطلاعات انجام نشد.");
-   setItems(d.items||[]);setAreas(d.areas||[]);setCanCreate(!!d.can_create);setCanManage(!!d.can_manage);
+   setItems(d.items||[]);setAreas(d.areas||[]);setCanCreate(!!d.can_create);setCanManage(!!d.can_manage);setCanUpdateMembers(!!d.can_update_members);
    setForm(old=>({...old,area_id:old.area_id||(d.areas?.length===1?d.areas[0].id:"")}));
   }catch(e:any){setError(e.message||"خطا در دریافت اطلاعات");}
   finally{setLoading(false);}
@@ -51,6 +52,18 @@ export default function NeighborhoodMediaPage(){
   finally{setSaving(false);}
  };
  const edit=(item:Media)=>{setEditing(item.id);setForm({area_id:item.area_id,media_name:item.media_name,media_url:item.media_url,platform:item.platform,member_count:String(item.member_count)});setError("");setSuccess("");window.scrollTo({top:0,behavior:"smooth"});};
+ const updateMemberCount=async(item:Media)=>{
+  const raw=window.prompt("تعداد به‌روز اعضای رسانه «"+item.media_name+"» را وارد کنید:",String(item.member_count));
+  if(raw===null)return;
+  const value=Number(raw.trim());
+  if(!Number.isSafeInteger(value)||value<0||value>100000000){setError("تعداد اعضا باید عدد صحیح و صفر یا بیشتر باشد.");return;}
+  setError("");setSuccess("");
+  try{
+   const response=await fetch("/api/neighborhood-media",{method:"PATCH",headers:{"content-type":"application/json"},body:JSON.stringify({id:item.id,member_count:value,member_count_only:true})});
+   const data=await response.json();if(!response.ok)throw new Error(data.message||"به‌روزرسانی انجام نشد.");
+   setSuccess("تعداد اعضای رسانه با موفقیت برای ماه جاری تأیید شد.");await load();
+  }catch(e:any){setError(e.message||"خطا در به‌روزرسانی تعداد اعضا");}
+ };
  const exportPdf=()=>{setPrintMode(true);window.setTimeout(()=>window.print(),120);};
  const exportExcel=()=>{
   const esc=(v:unknown)=>String(v??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
@@ -77,7 +90,7 @@ export default function NeighborhoodMediaPage(){
   </section>}
   <section className="panel media-list-panel"><div className="media-section-title"><div><span className="eyebrow">فهرست ثبت‌شده</span><h2>رسانه‌های محله</h2></div><span className="media-count">{fa(filtered.length)} مورد</span></div>
    <div className="media-filters"><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="جست‌وجو در نام، لینک یا حوزه…"/><select value={filterArea} onChange={e=>setFilterArea(e.target.value)}><option value="all">همه حوزه‌ها</option>{areas.map(a=><option value={a.id} key={a.id}>{a.name}</option>)}</select><select value={filterPlatform} onChange={e=>setFilterPlatform(e.target.value)}><option value="all">همه پلتفرم‌ها</option>{platforms.map(([v,l])=><option value={v} key={v}>{l}</option>)}</select></div>
-   {loading?<div className="media-empty">در حال دریافت فهرست رسانه‌ها…</div>:filtered.length===0?<div className="media-empty">رسانه‌ای با این مشخصات ثبت نشده است.</div>:<div className="media-table-wrap"><table className="media-table"><thead><tr><th>ردیف</th><th>نام رسانه</th><th>حوزه</th><th>پلتفرم</th><th>تعداد اعضا</th><th>ثبت‌کننده</th><th>تاریخ ثبت</th><th>لینک</th>{canManage&&<th>عملیات</th>}</tr></thead><tbody>{filtered.map((x,i)=><tr key={x.id}><td>{fa(i+1)}</td><td><b>{x.media_name}</b></td><td>{x.area_name}</td><td><span className="media-platform">{x.platform_name}</span></td><td className="media-number">{fa(x.member_count)}</td><td>{x.creator_name||"نامشخص"}</td><td>{new Date(x.created_at).toLocaleDateString("fa-IR")}</td><td><a href={x.media_url} target="_blank" rel="noreferrer">مشاهده رسانه ↗</a></td>{canManage&&<td><button className="button tiny secondary" type="button" onClick={()=>edit(x)}>ویرایش</button></td>}</tr>)}</tbody></table></div>}
+   {loading?<div className="media-empty">در حال دریافت فهرست رسانه‌ها…</div>:filtered.length===0?<div className="media-empty">رسانه‌ای با این مشخصات ثبت نشده است.</div>:<div className="media-table-wrap"><table className="media-table"><thead><tr><th>ردیف</th><th>نام رسانه</th><th>حوزه</th><th>پلتفرم</th><th>تعداد اعضا</th><th>ثبت‌کننده</th><th>تاریخ ثبت</th><th>لینک</th>{(canManage||canUpdateMembers)&&<th>عملیات</th>}</tr></thead><tbody>{filtered.map((x,i)=><tr key={x.id}><td>{fa(i+1)}</td><td><b>{x.media_name}</b></td><td>{x.area_name}</td><td><span className="media-platform">{x.platform_name}</span></td><td className="media-number">{fa(x.member_count)}</td><td>{x.creator_name||"نامشخص"}</td><td>{new Date(x.created_at).toLocaleDateString("fa-IR")}</td><td><a href={x.media_url} target="_blank" rel="noreferrer">مشاهده رسانه ↗</a></td>{(canManage||canUpdateMembers)&&<td>{canManage&&<button className="button tiny secondary" type="button" onClick={()=>edit(x)}>ویرایش</button>}{canUpdateMembers&&<button className="button tiny secondary" type="button" onClick={()=>updateMemberCount(x)}>بروزرسانی اعضا</button>}</td>}</tr>)}</tbody></table></div>}
   </section>
   <section className="media-print-document"><header><small>RAHBORD • SHUSHTAR</small><h1>گزارش رسانه‌های محله</h1><p>فهرست رسانه‌ها، پلتفرم و تعداد اعضا</p><p>تاریخ تهیه: {new Date().toLocaleDateString("fa-IR")}</p></header><div className="media-print-summary"><span>تعداد رسانه‌ها: <b>{fa(filtered.length)}</b></span><span>مجموع اعضا: <b>{fa(totalMembers)}</b></span></div><table><thead><tr><th>ردیف</th><th>نام رسانه</th><th>حوزه</th><th>ثبت‌کننده</th><th>پلتفرم</th><th>تعداد اعضا</th><th>لینک رسانه</th><th>تاریخ ثبت</th></tr></thead><tbody>{filtered.map((x,i)=><tr key={x.id}><td>{fa(i+1)}</td><td>{x.media_name}</td><td>{x.area_name}</td><td>{x.platform_name}</td><td>{fa(x.member_count)}</td><td>{x.creator_name||"نامشخص"}</td><td>{new Date(x.created_at).toLocaleDateString("fa-IR")}</td><td dir="ltr">{x.media_url}</td></tr>)}</tbody></table><footer>سامانه راهبرد شوشتر • گزارش رسانه محله</footer></section>
   <style jsx global>{`
