@@ -92,7 +92,7 @@ export default function NeighborhoodMediaPage(){
    @media(max-width:560px){.media-stats{gap:7px}.media-stats>div{padding:12px 9px}.media-stats b{font-size:20px}.media-stats span{font-size:11px}.media-topbar{align-items:flex-start;gap:10px;flex-direction:column}.media-head-actions{width:100%}.media-head-actions .button{flex:1}.media-form{grid-template-columns:1fr}.media-url-field{grid-column:auto}.media-submit{grid-column:auto}.media-filters{grid-template-columns:1fr}.media-filters input{grid-column:auto}.media-form-panel,.media-list-panel{padding:14px}}
    @media print{
 @page{size:A4 landscape;margin:9mm}
-html,body{height:0!important;min-height:0!important;margin:0!important;padding:0!important;overflow:visible!important;background:#fff!important}
+html,body{height:auto!important;min-height:100%!important;margin:0!important;padding:0!important;overflow:visible!important;background:#fff!important}
 body{position:relative!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 body *{visibility:hidden!important}
 .media-print-document,.media-print-document *{visibility:visible!important}
