@@ -40,7 +40,7 @@ export async function GET(){
   (access.isAreaScoped?db().from("areas").select("id,name").eq("is_active",true).in("id",ctx.areaIds.length?ctx.areaIds:["00000000-0000-0000-0000-000000000000"]):db().from("areas").select("id,name").eq("is_active",true)).order("name")
  ]);
  if(error)return NextResponse.json({message:"دریافت فهرست رسانه‌ها انجام نشد."},{status:500});
- return NextResponse.json({items:await enrich(rows||[]),areas:areasResult.data||[],can_create:access.canCreate,can_manage:access.canManage});
+ return NextResponse.json({items:await enrich(rows||[]),areas:areasResult.data||[],can_create:access.canCreate,can_manage:access.canManage,can_update_members:access.isAreaScoped});
 }
 export async function POST(request:Request){
  const ctx=await getCurrentContext();
@@ -70,8 +70,20 @@ export async function PATCH(request:Request){
  const ctx=await getCurrentContext();
  if(!ctx)return NextResponse.json({message:"ابتدا وارد سامانه شوید."},{status:401});
  const access=permissions(ctx);
- if(!access.canManage)return NextResponse.json({message:"ویرایش رسانه‌ها فقط برای مدیران مجاز این بخش امکان‌پذیر است."},{status:403});
  let input:any;try{input=await request.json()}catch{return NextResponse.json({message:"اطلاعات ارسالی معتبر نیست."},{status:400})}
+ if(input.member_count_only===true){
+  if(!access.isAreaScoped)return NextResponse.json({message:"اجازه به‌روزرسانی تعداد اعضا را ندارید."},{status:403});
+  const id=String(input.id||""),member_count=Number(input.member_count);
+  if(!id||!Number.isSafeInteger(member_count)||member_count<0||member_count>100000000)return NextResponse.json({message:"تعداد اعضای واردشده معتبر نیست."},{status:400});
+  const {data:existing}=await db().from("neighborhood_media").select("id,area_id,media_name").eq("id",id).maybeSingle();
+  if(!existing||!ctx.areaIds.includes(existing.area_id))return NextResponse.json({message:"فقط رسانه‌های حوزه اختصاص‌یافته به شما قابل به‌روزرسانی هستند."},{status:403});
+  const now=new Date().toISOString();
+  const {error}=await db().from("neighborhood_media").update({member_count,member_count_updated_at:now,updated_by:ctx.user.id,updated_at:now}).eq("id",id);
+  if(error)return NextResponse.json({message:"به‌روزرسانی تعداد اعضا انجام نشد."},{status:500});
+  await db().from("audit_logs").insert({user_id:ctx.user.id,action:"neighborhood_media.members.update",entity_type:"neighborhood_media",entity_id:id,metadata:{media_name:existing.media_name,area_id:existing.area_id,member_count}});
+  return NextResponse.json({ok:true});
+ }
+ if(!access.canManage)return NextResponse.json({message:"ویرایش رسانه‌ها فقط برای مدیران مجاز این بخش امکان‌پذیر است."},{status:403});
  const id=String(input.id||"");
  const media_name=String(input.media_name||"").trim();
  const media_url=String(input.media_url||"").trim();
