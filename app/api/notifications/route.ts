@@ -22,10 +22,11 @@ export async function GET(){
  const activity=(logs??[]).map((x:any)=>({id:x.id,action:x.action,title:labels[x.action]??"فعالیت جدید",detail:(x.profiles?.display_name??"کاربر")+" · "+String(x.metadata?.title??x.metadata?.subject??x.metadata?.area_name??""),created_at:x.created_at,entity_type:x.entity_type,entity_id:x.entity_id}));
  const activeMissions=(missions??[]).filter((m:any)=>!m.deadline_at||new Date(m.deadline_at).getTime()>Date.now()).map((m:any)=>({id:m.id,title:m.title,group:m.category_groups?.name??"مأموریت",deadline_at:m.deadline_at}));
  const areaIds=Array.isArray(ctx.areaIds)?ctx.areaIds:[];
- const {data:mediaRows}=isArea&&areaIds.length?await admin.from("neighborhood_media").select("id,area_id,media_name,member_count,updated_at").in("area_id",areaIds).order("updated_at",{ascending:true}):{data:[] as any[]};
+ const {data:mediaRows}=isArea&&areaIds.length?await admin.from("neighborhood_media").select("id,area_id,media_name,member_count,member_count_updated_at").in("area_id",areaIds).order("member_count_updated_at",{ascending:true}):{data:[] as any[]};
  const {data:mediaAreas}=mediaRows?.length?await admin.from("areas").select("id,name").in("id",Array.from(new Set(mediaRows.map((x:any)=>x.area_id)))):{data:[] as any[]};
  const mediaAreaNames=new Map((mediaAreas??[]).map((x:any)=>[x.id,x.name]));
- const now=new Date();
- const mediaUpdateReminders=(mediaRows??[]).filter((x:any)=>{const d=new Date(x.updated_at);return d.getFullYear()!==now.getFullYear()||d.getMonth()!==now.getMonth();}).map((x:any)=>({id:x.id,area_name:mediaAreaNames.get(x.area_id)??"حوزه",media_name:x.media_name,member_count:x.member_count,updated_at:x.updated_at}));
+ const jalaliMonth=(value:Date)=>{const parts=new Intl.DateTimeFormat("en-US-u-ca-persian-nu-latn",{timeZone:"Asia/Tehran",year:"numeric",month:"numeric"}).formatToParts(value);return parts.filter((p:any)=>p.type==="year"||p.type==="month").map((p:any)=>p.value).join("-");};
+ const currentMonth=jalaliMonth(new Date());
+ const mediaUpdateReminders=(mediaRows??[]).filter((x:any)=>jalaliMonth(new Date(x.member_count_updated_at))!==currentMonth).map((x:any)=>({id:x.id,area_name:mediaAreaNames.get(x.area_id)??"حوزه",media_name:x.media_name,member_count:x.member_count,updated_at:x.member_count_updated_at}));
  return NextResponse.json({unread_count:unreadCount??0,unread_messages:unreadMessages??[],activity,active_missions:activeMissions,media_update_reminders:mediaUpdateReminders,is_leader:isLeader,is_area:isArea});
 }
