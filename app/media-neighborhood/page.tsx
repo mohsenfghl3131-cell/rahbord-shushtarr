@@ -96,7 +96,7 @@ html,body{height:0!important;min-height:0!important;margin:0!important;padding:0
 body{position:relative!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 body *{visibility:hidden!important}
 .media-print-document,.media-print-document *{visibility:visible!important}
-.media-print-document{display:block!important;position:fixed!important;top:0!important;left:0!important;right:0!important;width:auto!important;max-width:none!important;margin:0!important;padding:0!important;background:#fff!important;color:#172b3d!important;direction:rtl;font-family:Tahoma,Arial,sans-serif}
+.media-print-document{display:block!important;position:static!important;inset:auto!important;top:auto!important;left:auto!important;right:auto!important;width:100%!important;max-width:none!important;height:auto!important;min-height:0!important;margin:0!important;padding:0!important;background:#fff!important;color:#172b3d!important;direction:rtl;font-family:Tahoma,Arial,sans-serif;break-before:auto!important;page-break-before:auto!important;break-after:auto!important;page-break-after:auto!important}
 .media-print-document header{text-align:center;border-bottom:2px solid #173f60;padding:0 0 7px;margin-bottom:8px}
 .media-print-document header small{font-size:9px;color:#40566b!important}
 .media-print-document header h1{font-size:18px;margin:5px 0;color:#123b5a!important}
