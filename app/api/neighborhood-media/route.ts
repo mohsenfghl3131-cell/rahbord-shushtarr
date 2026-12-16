@@ -85,7 +85,7 @@ export async function PATCH(request:Request){
  if(!Number.isSafeInteger(member_count)||member_count<0||member_count>100000000)return NextResponse.json({message:"تعداد اعضا باید عدد صحیح و صفر یا بیشتر باشد."},{status:400});
  const {data:area}=await db().from("areas").select("id").eq("id",area_id).eq("is_active",true).maybeSingle();
  if(!area)return NextResponse.json({message:"حوزه انتخاب‌شده معتبر یا فعال نیست."},{status:400});
- const {data,error}=await db().from("neighborhood_media").update({area_id,media_name,media_url,platform,member_count,updated_by:ctx.user.id,updated_at:new Date().toISOString()}).eq("id",id).select("id").maybeSingle();
+ const {data,error}=await db().from("neighborhood_media").update({area_id,media_name,media_url,platform,member_count,member_count_updated_at:new Date().toISOString(),updated_by:ctx.user.id,updated_at:new Date().toISOString()}).eq("id",id).select("id").maybeSingle();
  if(error||!data)return NextResponse.json({message:"رسانه پیدا نشد یا ویرایش آن انجام نشد."},{status:404});
  await db().from("audit_logs").insert({user_id:ctx.user.id,action:"neighborhood_media.update",entity_type:"neighborhood_media",entity_id:id,metadata:{media_name,platform,area_id,member_count}});
  return NextResponse.json({ok:true});
