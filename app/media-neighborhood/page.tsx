@@ -97,21 +97,21 @@ export default function NeighborhoodMediaPage(){
  body *{visibility:hidden!important}
  .media-print-document,.media-print-document *{visibility:visible!important}
  .media-print-document{display:block!important;position:static!important;inset:auto!important;width:100%!important;max-width:none!important;height:auto!important;min-height:0!important;margin:0!important;padding:0!important;background:#fff!important;color:#111!important;direction:rtl;font-family:Tahoma,Arial,sans-serif;break-before:auto!important;page-break-before:auto!important;break-after:auto!important;page-break-after:auto!important}
- .media-print-document header{text-align:center;border-bottom:1px solid #777;padding:0 0 5px;margin:0 0 6px;background:#fff!important}
- .media-print-document header small,.media-print-document header p{font-size:8px;color:#222!important;margin:2px 0}
- .media-print-document header h1{font-size:15px;margin:3px 0;color:#111!important}
- .media-print-summary{display:flex;justify-content:space-between;gap:8px;margin:5px 0 7px;padding:5px 7px;background:#fff!important;border:1px solid #aaa;color:#111!important;font-size:9px}
+ .media-print-document header{text-align:center;border-bottom:2px solid #30464b;padding:0 0 7px;margin:0 0 8px;background:#fff!important}
+ .media-print-document header small,.media-print-document header p{font-size:8px;color:#333!important;margin:3px 0}
+ .media-print-document header h1{font-size:14px;margin:4px 0;color:#222!important}
+ .media-print-summary{display:flex;justify-content:space-between;gap:8px;margin:6px 0 8px;padding:7px 10px;background:#eaf0f5!important;border:1px solid #c5d0d8;color:#222!important;font-size:9px}
  .media-print-summary b{color:#111!important;font-size:10px}
  .media-print-document table{width:100%;border-collapse:collapse;table-layout:fixed;background:#fff!important}
  .media-print-document thead{display:table-header-group}
  .media-print-document tfoot{display:table-row-group}
- .media-print-document th,.media-print-document td{border:1px solid #999;padding:5px 4px;text-align:right;font-size:8px;line-height:1.35;color:#111!important;overflow-wrap:anywhere;vertical-align:middle;background:#fff!important}
- .media-print-document th{font-weight:bold;background:#fff!important;color:#111!important}
+ .media-print-document th,.media-print-document td{border:1px solid #aeb9c1;padding:5px 4px;text-align:right;font-size:8px;line-height:1.35;color:#111!important;overflow-wrap:anywhere;vertical-align:middle;background:#fff!important}
+ .media-print-document thead th{font-weight:bold;background:#e3ebf2!important;color:#222!important}.media-print-document tbody tr:nth-child(even) td{background:#f2f6f9!important}.media-print-document tbody tr:nth-child(odd) td{background:#fff!important}
  .media-print-document tr{break-inside:avoid;page-break-inside:avoid}
  .media-print-document .print-name{font-weight:bold}
  .media-print-document .print-number{text-align:center;font-weight:bold}
  .media-print-document .print-url{font-size:7px;text-align:left;word-break:break-all}
- .media-print-document tfoot th{background:#fff!important;color:#111!important}
+ .media-print-document tfoot th{background:#e3ebf2!important;color:#111!important}
  .media-print-document footer{display:flex;justify-content:space-between;margin-top:5px;padding-top:4px;border-top:1px solid #aaa;color:#222!important;font-size:8px;background:#fff!important}
 }
 `}</style>
