@@ -192,6 +192,7 @@ export default function ScoresPage(){
    <div className="panel-title"><div><span className="panel-eyebrow">MISSION DETAILS</span><h2>{selectedMission.title}</h2><p>{selectedMission.category_groups?.name} · سهمیه حوزه‌ها در مجموع: {totalQuotaFor(selectedMission.id).toLocaleString("fa-IR")} {selectedMission.unit}</p></div><span className={isClosed(selectedMission)?"deadline-closed":"deadline-open"}>{isClosed(selectedMission)?"بسته شده":"فعال"}</span></div>
    <div className="mission-description-panel"><h3>توضیحات مأموریت</h3><p>{selectedMission.description||"برای این مأموریت توضیحی ثبت نشده است."}</p>{selectedMission.deadline_at&&<small>مهلت ثبت نمره: {dateLabel(selectedMission.deadline_at)}</small>}</div>
    <div className="mission-detail-actions">
+    <button type="button" className="button mission-export-button" onClick={()=>exportMissionPdf(selectedMission)}>خروجی PDF</button>
     {canEditMission(selectedMission)&&<button type="button" className="button mission-export-button" onClick={()=>startEditMission(selectedMission)}>ویرایش مأموریت و سهمیه</button>}
     {selectedMission.is_active!==false&&canEditMission(selectedMission)&&<button type="button" className="button mission-export-button" disabled={saving==="close"} onClick={()=>closeMission(selectedMission)}>پایان مأموریت</button>}
     {canDelete&&<button type="button" className="mission-delete" disabled={saving==="delete"} onClick={()=>deleteMission(selectedMission)}>حذف مأموریت</button>}
